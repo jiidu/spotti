@@ -27,13 +27,26 @@ export class SkateInput {
   }
 
   release() {
-    this.state = Object.fromEntries(Object.values(KEY_ACTIONS).map((action) => [action, false]));
+    this.held = Object.fromEntries(Object.values(KEY_ACTIONS).map((action) => [action, false]));
+    this.pressed = new Set();
+  }
+
+  /**
+   * The keys for the next drawn frame. A key that was both pressed and released since the last
+   * one still counts once, so that a quick tap is not lost when drawing is slow.
+   */
+  read() {
+    const state = { ...this.held };
+    for (const action of this.pressed) state[action] = true;
+    this.pressed.clear();
+    return state;
   }
 
   change(event, isDown) {
     const action = KEY_ACTIONS[event.code];
     const isShortcut = event.ctrlKey || event.metaKey || event.altKey;
     if (!action || isTyping(event) || (isDown && isShortcut)) return;
-    this.state[action] = isDown;
+    this.held[action] = isDown;
+    if (isDown) this.pressed.add(action);
   }
 }

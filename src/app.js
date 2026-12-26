@@ -431,7 +431,7 @@ export class App {
   updateLive(dt, now) {
     const isPlaying = this.screen === 'play';
     if (isPlaying) {
-      this.session.update(dt, this.input.state);
+      this.session.update(dt, this.input.read());
       this.hud.update(this.session.skater);
       this.connection?.sendPose(this.session.skater, now);
     }
