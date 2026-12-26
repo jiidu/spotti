@@ -17,4 +17,8 @@ export function smoothstep(value) {
   return t * t * (3 - 2 * t);
 }
 
+export const QUARTER_TURN = Math.PI / 2;
+
+export const nearestQuarterTurn = (angle) => Math.round(angle / QUARTER_TURN) * QUARTER_TURN;
+
 export const nearestHalfTurn = (angle) => Math.round(angle / Math.PI) * Math.PI;

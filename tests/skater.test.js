@@ -73,19 +73,97 @@ test('riding off the side falls into the void', () => {
   assert.equal(skater.result.reason, 'void');
 });
 
-test('slides are chosen by which end of the board goes over the rail', () => {
-  const slide = (keys) => skate(popAt(-2.5, (s) => (isOnTheWayIn(s) ? keys : {}))).result.tricks;
-  assert.deepEqual(slide({ boardslide: true }), ['BS Boardslide']);
-  assert.deepEqual(slide({ lipslide: true }), ['BS Lipslide']);
-  assert.deepEqual(slide({ boardslide: true, brake: true }), ['BS Tailslide']);
-  assert.deepEqual(slide({ boardslide: true, push: true }), ['BS Noseslide']);
+/** Taps a turn key long enough for the board to stay across the rail. */
+const turnAcross =
+  (key, keys = {}) =>
+  (s) =>
+    isOnTheWayIn(s) ? { [key]: s.mode === 'air' && s.airTime < 0.22, ...keys } : {};
+const slideWith = (key, keys, x = -3) =>
+  skate(linedUpWithRail(popAt(x, turnAcross(key, keys)))).result.tricks;
+
+test('turning the board across the rail slides, by which end goes over it', () => {
+  assert.deepEqual(slideWith('left'), ['BS Boardslide']);
+  assert.deepEqual(slideWith('right'), ['BS Lipslide']);
+  assert.deepEqual(slideWith('left', { brake: true }), ['BS Tailslide']);
+  assert.deepEqual(slideWith('left', { push: true }), ['BS Noseslide']);
+});
+
+test('a slide forgives when the board was turned too little or too much', () => {
+  for (const seconds of [0.18, 0.22, 0.26, 0.3]) {
+    const turn = (s) => ({ left: isOnTheWayIn(s) && s.mode === 'air' && s.airTime < seconds });
+    const { tricks } = skate(linedUpWithRail(popAt(-3, turn))).result;
+    assert.deepEqual(tricks, ['BS Boardslide'], `held for ${seconds} s`);
+  }
 });
 
 test('a kickflip into a boardslide is named as one trick', () => {
   const skater = skate(
-    popAt(-2.5, (s) => (isOnTheWayIn(s) ? { flipLeft: inFirstMoments(s), boardslide: true } : {})),
+    linedUpWithRail(
+      popAt(-3, (s) => ({
+        ...turnAcross('left')(s),
+        flipLeft: isOnTheWayIn(s) && inFirstMoments(s),
+      })),
+    ),
   );
   assert.deepEqual(skater.result.tricks, ['Kickflip BS Boardslide']);
+});
+
+test('trucks on the rail sound different from the deck', () => {
+  const surfacesOf = (script) => {
+    const surfaces = new Set();
+    const skater = skate(linedUpWithRail(script), { onStep: (s) => surfaces.add(s.surface) });
+    return { surfaces, clanks: skater.events.filter(({ type }) => type === 'clank').length };
+  };
+  const grind = surfacesOf(popAt(-3));
+  assert.ok(grind.surfaces.has('truck') && !grind.surfaces.has('rail'));
+  assert.equal(grind.clanks, 1);
+  const slide = surfacesOf(popAt(-3, turnAcross('left')));
+  assert.ok(slide.surfaces.has('rail') && !slide.surfaces.has('truck'));
+  assert.equal(slide.clanks, 0);
+});
+
+test('holding the board in the air is a grab, worth more the longer it lasts', () => {
+  const grabFor = (seconds) =>
+    skate(popAt(-1, (s) => ({ grab: s.airTime > 0.1 && s.airTime < 0.1 + seconds }))).result;
+  assert.deepEqual(grabFor(0.05).tricks, ['Ollie']);
+  assert.deepEqual(grabFor(0.4).tricks, ['Indy']);
+  assert.ok(grabFor(0.7).score > grabFor(0.4).score);
+  assert.equal(grabFor(9).quality, 'sketchy');
+});
+
+test('a grab goes together with a flip and a spin', () => {
+  const skater = skate(
+    popAt(-1, (s) => ({
+      flipLeft: inFirstMoments(s),
+      left: s.airTime < 0.45,
+      grab: s.velocity.y > -5,
+    })),
+  );
+  assert.deepEqual(skater.result.tricks, ['FS 180 Kickflip Indy']);
+});
+
+test('the grabbing hand reaches the board', () => {
+  for (const [stance, hand] of [
+    ['regular', JOINT.handR],
+    ['goofy', JOINT.handL],
+  ]) {
+    // The toe side edge itself is 13 cm from the middle of the board.
+    let closest = Infinity;
+    skate(
+      popAt(-1, () => ({ grab: true })),
+      {
+        stance,
+        onStep: ({ pose, mode, airTime }) => {
+          if (mode !== 'air' || airTime < 0.5) return;
+          const offset = [0, 1, 2].map(
+            (axis) => pose.joints[hand * 3 + axis] - pose.boardPosition.getComponent(axis),
+          );
+          closest = Math.min(closest, Math.hypot(...offset));
+        },
+      },
+    );
+    assert.ok(closest < 0.16, `${stance} hand stays ${closest} m away`);
+  }
 });
 
 test('popping early without a slide key gives a 50-50 when lined up with the rail', () => {
@@ -94,9 +172,7 @@ test('popping early without a slide key gives a 50-50 when lined up with the rai
 });
 
 test('losing the balance on the rail is a bail', () => {
-  const skater = skate(
-    popAt(-3, (s) => (isOnTheWayIn(s) ? { boardslide: true } : { right: s.mode === 'grind' }), 1),
-  );
+  const skater = skate(linedUpWithRail(popAt(-3, (s) => ({ right: s.mode === 'grind' }), 1)));
   assert.equal(skater.result.reason, 'balance');
 });
 
@@ -218,8 +294,8 @@ test('A or D always spins in the air, also when it was held before leaving the g
 test('A or D held on the rail spins when leaving it', () => {
   let spinAfterRail = 0;
   skate(
-    popAt(-2.5, (s) =>
-      isOnTheWayIn(s) ? { boardslide: true } : { left: s.position.x > RAIL.end.x - 0.3 },
+    linedUpWithRail(
+      popAt(-2.5, (s) => ({ left: !isOnTheWayIn(s) && s.position.x > RAIL.end.x - 0.3 })),
     ),
     {
       onStep: (s) => {

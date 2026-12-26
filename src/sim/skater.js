@@ -4,7 +4,15 @@
 
 import { Vector3 } from 'three';
 import { FLIPS, selectFlip } from './flips.js';
-import { approach, clamp, ease, lerp, nearestHalfTurn } from './math.js';
+import {
+  approach,
+  clamp,
+  ease,
+  lerp,
+  nearestHalfTurn,
+  nearestQuarterTurn,
+  QUARTER_TURN,
+} from './math.js';
 import { Pose } from './pose.js';
 import { Ragdoll } from './ragdoll.js';
 import {
@@ -64,11 +72,13 @@ const LAST_STEP_FORGIVENESS = 0.2;
 const RAIL_CATCH_HEIGHT = { below: 0.16, above: 0.03 };
 const RAIL_CATCH_WIDTH = 0.2;
 const RAIL_HIT_WIDTH = 0.12;
-const RAIL_PULL_RANGE = { default: 0.4, slide: 1.1 };
+const RAIL_PULL_RANGE = 0.7;
 const RAIL_PULL_LEAD = 3;
 const RAIL_PULL_SPEED = 2.4;
-// Holding a slide key above the rail also brings the skater down on it sooner.
+// Above the rail the skater also comes down on it sooner.
 const RAIL_PULL_DOWN = 16;
+// A shorter touch of the board is not yet a grab.
+const MIN_GRAB_TIME = 0.15;
 const RAIL_REGRIND_DELAY = 0.2;
 const RAIL_FRICTION = 1.4;
 const MIN_GRIND_SPEED = 1.5;
@@ -86,7 +96,7 @@ const TIP_GRIND_PITCH = 0.3;
 
 const RIDE_HEIGHT = { ground: 0.11, grind: 0.05, slide: 0.02 };
 
-const newAir = (popped) => ({ popped, flips: [], spin: 0 });
+const newAir = (popped) => ({ popped, flips: [], spin: 0, grabTime: 0 });
 
 export class Skater {
   constructor({ stance = 'regular', stats = NEUTRAL_STATS, random = Math.random } = {}) {
@@ -112,6 +122,7 @@ export class Skater {
     this.spinRate = 0;
     this.slideTurn = 0;
     this.flip = null;
+    this.isGrabbing = false;
 
     this.charge = 0;
     this.pushPhase = null;
@@ -122,6 +133,7 @@ export class Skater {
     // Only for the pose.
     this.crouch = 0;
     this.pushStance = 0;
+    this.grabReach = 0;
     this.lean = 0;
     this.pitch = 0;
     this.rideHeight = RIDE_HEIGHT.ground;
@@ -285,8 +297,10 @@ export class Skater {
     this.airTime += dt;
     this.stepSpin(dt, input);
     this.stepFlip(dt, input);
-    this.stepSlideTurn(dt, input);
-    this.pullTowardsRail(dt, input);
+    this.stepGrab(dt, input);
+    // After a slide the board turns back in line by itself.
+    this.slideTurn = approach(this.slideTurn, 0, SLIDE_TURN_RATE * dt);
+    this.pullTowardsRail(dt);
 
     this.velocity.y -= GRAVITY * dt;
     this.position.addScaledVector(this.velocity, dt);
@@ -309,7 +323,9 @@ export class Skater {
       this.spin += this.spinRate * dt;
       return;
     }
-    const target = nearestHalfTurn(this.spin + this.spinRate * SPIN_LOOKAHEAD);
+    const heading = this.spin + this.spinRate * SPIN_LOOKAHEAD;
+    // On the way to the rail the board may also stay across it, ready for a slide.
+    const target = this.isComingToRail() ? nearestQuarterTurn(heading) : nearestHalfTurn(heading);
     this.spin = approach(this.spin, target, SPIN_SETTLE_RATE * dt);
     this.spinRate = ease(this.spinRate, 0, SPIN_SETTLE_RATE, dt);
   }
@@ -317,7 +333,7 @@ export class Skater {
   stepFlip(dt, input) {
     const selected = selectFlip(input);
     if (this.flip === null) {
-      if (selected) this.flip = { id: selected, progress: 0 };
+      if (selected && !this.isGrabbing) this.flip = { id: selected, progress: 0 };
       return;
     }
     if (selected && this.flip.progress < FLIP_UPGRADE_PROGRESS) this.flip.id = selected;
@@ -334,31 +350,32 @@ export class Skater {
     this.emit('catch');
   }
 
-  /** Turns the board across the rail: the nose goes over it (E) or the tail does (Q). */
-  stepSlideTurn(dt, input) {
-    const noseOverRail = Number(input.boardslide) - Number(input.lipslide);
-    const canSlide = this.trick.grind === null || this.trick.exit?.popped;
-    const target = canSlide ? noseOverRail * this.railSide * (Math.PI / 2) : 0;
-    this.slideTurn = approach(this.slideTurn, target, SLIDE_TURN_RATE * dt);
+  /** A hand can hold the board only when it is not flipping. */
+  stepGrab(dt, input) {
+    this.isGrabbing = input.grab && this.flip === null;
+    if (this.isGrabbing) this.currentAir.grabTime += dt;
   }
 
-  pullTowardsRail(dt, input) {
+  /** Close enough to the rail, on the way in, to be drawn to it. */
+  isComingToRail() {
     const { x, y, z } = this.position;
-    const isNear = x > RAIL.start.x - RAIL_PULL_LEAD && x < RAIL.end.x;
-    const railY = railHeight(Math.max(x, RAIL.start.x));
-    if (!isNear || y < railY - RAIL_CATCH_HEIGHT.below - 0.4) return;
+    const isAlong = x > RAIL.start.x - RAIL_PULL_LEAD && x < RAIL.end.x;
+    const lowestHeight = railHeight(Math.max(x, RAIL.start.x)) - RAIL_CATCH_HEIGHT.below - 0.4;
+    const isInReach = Math.abs(z - RAIL.z) <= RAIL_PULL_RANGE && y >= lowestHeight;
+    return this.trick.grind === null && isAlong && isInReach;
+  }
 
-    const wantsSlide = input.boardslide || input.lipslide;
-    const range = wantsSlide ? RAIL_PULL_RANGE.slide : RAIL_PULL_RANGE.default;
+  pullTowardsRail(dt) {
+    if (!this.isComingToRail()) return;
+    const { x, y, z } = this.position;
     const offset = RAIL.z - z;
-    if (Math.abs(offset) > range) return;
     const PULL_TIME = 0.15;
     const PULL_RATE = 14;
     const wanted = clamp(offset / PULL_TIME, -RAIL_PULL_SPEED, RAIL_PULL_SPEED);
     this.velocity.z = ease(this.velocity.z, wanted, PULL_RATE, dt);
 
-    const isAboveRail = isAlongRail(x) && Math.abs(offset) < RAIL_CATCH_WIDTH && y > railY;
-    if (wantsSlide && isAboveRail) this.velocity.y -= RAIL_PULL_DOWN * dt;
+    const isOverRail = isAlongRail(x) && Math.abs(offset) < RAIL_CATCH_WIDTH;
+    if (isOverRail && y > railHeight(x)) this.velocity.y -= RAIL_PULL_DOWN * dt;
   }
 
   hitsRail() {
@@ -403,7 +420,9 @@ export class Skater {
     this.position.y = groundHeight(this.position.x, this.position.z);
     this.currentAir.spin = nearestHalfTurn(turned);
     this.trick.clearedStairs = this.takeoffHeight > 0 && this.position.y <= SPOT.stepRise;
-    this.finishTrick(this.rateLanding(offAngle, flipProgress));
+    const quality = this.isGrabbing ? 'sketchy' : this.rateLanding(offAngle, flipProgress);
+    this.isGrabbing = false;
+    this.finishTrick(quality);
 
     this.settleTurns();
     this.speed = Math.hypot(this.velocity.x, this.velocity.z);
@@ -474,26 +493,25 @@ export class Skater {
     this.position.z = RAIL.z;
     this.charge = 0;
     this.mode = 'grind';
+    this.isGrabbing = false;
     this.emit('grind');
     if (!this.isSliding) this.emit('clank');
   }
 
   chooseGrind(input) {
-    const turned = this.spin + this.slideTurn;
-    const isAcross = Math.abs(Math.sin(turned)) > Math.SQRT1_2;
-    // Snap to the grind's exact angle, keeping the half turns made on the way in.
-    if (isAcross) {
-      this.trick.entry.spin = nearestHalfTurn(this.spin);
-      const slide = Math.sign(Math.sin(turned) * Math.cos(this.trick.entry.spin)) || 1;
-      this.settleGrindTurn(slide * (Math.PI / 2));
-      if (input.push) return 'noseslide';
-      if (input.brake) return 'tailslide';
-      return slide === this.railSide ? 'boardslide' : 'lipslide';
+    // Snap to the nearest quarter turn. An odd one leaves the board across the rail.
+    const quarterTurns = Math.round((this.spin + this.slideTurn) / QUARTER_TURN);
+    const slide = quarterTurns % 2;
+    this.trick.entry.spin = (quarterTurns - slide) * QUARTER_TURN;
+    this.settleGrindTurn(slide * QUARTER_TURN);
+    if (slide === 0) {
+      if (input.push) return 'nosegrind';
+      return input.brake ? 'fiveO' : 'fiftyFifty';
     }
-    this.trick.entry.spin = nearestHalfTurn(turned);
-    this.settleGrindTurn(0);
-    if (input.push) return 'nosegrind';
-    return input.brake ? 'fiveO' : 'fiftyFifty';
+    if (input.push) return 'noseslide';
+    if (input.brake) return 'tailslide';
+    // Turning towards the rail takes the nose over it, turning away takes the tail.
+    return slide === this.railSide ? 'boardslide' : 'lipslide';
   }
 
   settleGrindTurn(slideTurn) {
@@ -546,6 +564,9 @@ export class Skater {
   // --- Endings ----------------------------------------------------------------------------------
 
   finishTrick(quality) {
+    for (const air of [this.trick.entry, this.trick.exit]) {
+      if (air && air.grabTime < MIN_GRAB_TIME) air.grabTime = 0;
+    }
     this.line.push({
       name: nameTrick(this.trick, this.stanceSign),
       points: scoreTrick(this.trick, quality),
@@ -589,6 +610,7 @@ export class Skater {
     this.crouch = ease(this.crouch, this.crouchTarget(), 11, dt);
     // Slow enough that the body stays turned forward from one push to the next.
     this.pushStance = ease(this.pushStance, Number(this.pushPhase !== null), 6, dt);
+    this.grabReach = ease(this.grabReach, Number(this.isGrabbing), 13, dt);
     this.pitch = ease(this.pitch, this.pitchTarget(), 22, dt);
     this.rideHeight = ease(this.rideHeight, this.rideHeightTarget(), 25, dt);
   }
@@ -599,6 +621,7 @@ export class Skater {
     if (this.mode === 'ride')
       return Math.max(this.charge, this.speed > 0.5 ? ROLLING_CROUCH : 0.05);
     const POP_EXTENSION_TIME = 0.1;
+    if (this.isGrabbing) return 1;
     if (this.airTime < POP_EXTENSION_TIME) return 0;
     const isReachingForGround = this.velocity.y < -2.5;
     return isReachingForGround ? 0.3 : 0.85;

@@ -12,8 +12,7 @@ export const NO_INPUT = {
   flipRight: false,
   flipUp: false,
   flipDown: false,
-  boardslide: false,
-  lipslide: false,
+  grab: false,
 };
 
 /**

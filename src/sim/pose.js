@@ -52,6 +52,10 @@ const PUSH_ARM_SWING = [
   [0.68, 0.26],
   [1, 0],
 ];
+// A grab folds the body: the board comes up and the hips come down.
+const GRAB_BOARD_LIFT = 0.16;
+const GRAB_HIP_DROP = 0.14;
+
 // How far the chest turns towards the skating direction while pushing.
 const PUSH_BODY_TURN = 1.05;
 
@@ -109,7 +113,8 @@ export class Pose {
 
     const tailLift = Math.abs(Math.sin(skater.pitch)) * 0.2;
     this.boardPosition.copy(skater.position);
-    this.boardPosition.y += skater.rideHeight + tailLift;
+    // The board is pulled up to the hand that holds it.
+    this.boardPosition.y += skater.rideHeight + tailLift + skater.grabReach * GRAB_BOARD_LIFT;
   }
 
   updateBody(skater) {
@@ -131,6 +136,7 @@ export class Pose {
     hips.y += legLength + BODY.ankleHeight + push * strideHeight;
     // The weight rests on the front foot while the other one pushes.
     hips.addScaledVector(forward, push * 0.13);
+    hips.y -= skater.grabReach * GRAB_HIP_DROP;
     hips.addScaledVector(sideways, skater.lean * 0.22);
     hips.addScaledVector(frame.chest, -0.1 * skater.crouch);
 
@@ -200,6 +206,11 @@ export class Pose {
     }
   }
 
+  /** The toe side edge of the board between the feet. */
+  grabPoint({ along, up, chest }) {
+    return offsetPoint(this.boardPosition, along, up, chest, -0.04, 0.03, 0.12);
+  }
+
   placeUpperBody(skater, hips, frame, sideways, push) {
     const { along, chest, up } = frame;
     const { crouch, lean, stanceSign } = skater;
@@ -207,7 +218,7 @@ export class Pose {
 
     const spine = up
       .clone()
-      .addScaledVector(chest, 0.12 + crouch * 0.65)
+      .addScaledVector(chest, 0.12 + crouch * 0.65 + skater.grabReach * 1.1)
       .addScaledVector(forward, push * 0.2)
       .addScaledVector(sideways, lean * 0.7)
       .normalize();
@@ -226,6 +237,8 @@ export class Pose {
     const shoulderAxis = along
       .clone()
       .addScaledVector(chest, -0.3 * facing)
+      // The shoulder of the grabbing hand reaches down and the other one rises.
+      .addScaledVector(up, skater.grabReach * 0.55)
       .normalize();
     const isBusy = skater.mode === 'ride' ? crouch * 0.4 : 1;
     const swing = push * samplePath(PUSH_ARM_SWING, skater.pushPhase ?? 0);
@@ -247,6 +260,8 @@ export class Pose {
         .addScaledVector(chest, 0.1)
         // Loose arms swing against the legs, as in walking.
         .addScaledVector(forward, -swing * direction * facing);
+      if (direction === -1) hand.lerp(this.grabPoint(frame), skater.grabReach);
+      else hand.addScaledVector(up, skater.grabReach * 0.2);
       const elbowBend = chest.clone().negate().addScaledVector(up, -0.6);
       const elbow = solveLimb(shoulder, hand, BODY.upperArm, BODY.foreArm, elbowBend);
       this.setJoint(`shoulder${side}`, shoulder);

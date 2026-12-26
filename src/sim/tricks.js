@@ -1,6 +1,7 @@
 // Names and points for tricks. A trick is what happens between leaving the ground and landing:
 //   { entry, grind, exit, clearedStairs }
-// where entry and exit are { popped, flips: [flip ids], spin } and spin is in radians,
+// where entry and exit are { popped, flips: [flip ids], spin, grabTime }, spin is in
+// radians, grabTime is in seconds
 // and grind is { type, side, metres } or null.
 
 import { FLIPS } from './flips.js';
@@ -15,6 +16,9 @@ export const GRINDS = {
   tailslide: { name: 'Tailslide', points: 430 },
 };
 
+// The back hand on the toe side, between the feet.
+const GRAB_NAME = 'Indy';
+
 const COUNT_PREFIXES = ['', '', 'Double ', 'Triple ', 'Quad '];
 const POINTS = {
   ollie: 100,
@@ -22,6 +26,8 @@ const POINTS = {
   halfTurn: 150,
   clearedStairs: 300,
   grindMetre: 60,
+  grab: 150,
+  grabSecond: 300,
 };
 const QUALITY_MULTIPLIERS = { clean: 1.25, ok: 1, sketchy: 0.7 };
 
@@ -49,7 +55,8 @@ function nameSpin(spin, stanceSign) {
 }
 
 function nameAir(air, stanceSign) {
-  return [nameSpin(air.spin, stanceSign), nameFlips(air.flips)].filter(Boolean).join(' ');
+  const grab = air.grabTime > 0 ? GRAB_NAME : '';
+  return [nameSpin(air.spin, stanceSign), nameFlips(air.flips), grab].filter(Boolean).join(' ');
 }
 
 export function nameTrick(trick, stanceSign) {
@@ -62,7 +69,9 @@ export function nameTrick(trick, stanceSign) {
 
 function scoreAir(air) {
   const flips = air.flips.reduce((sum, id) => sum + FLIPS[id].points, 0);
-  return flips + countHalfTurns(air.spin) * POINTS.halfTurn + (air.popped ? POINTS.ollie : 0);
+  const spins = countHalfTurns(air.spin) * POINTS.halfTurn;
+  const grab = air.grabTime > 0 ? POINTS.grab + air.grabTime * POINTS.grabSecond : 0;
+  return flips + spins + grab + (air.popped ? POINTS.ollie : 0);
 }
 
 export function scoreTrick(trick, quality) {
