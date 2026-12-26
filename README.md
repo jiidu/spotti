@@ -2,6 +2,8 @@
 
 **Spotti is a free, open source 3D skateboarding game for the browser**, made by JP Hakoluoto.
 
+**Play: https://jiidu.github.io/spotti/**
+
 One spot floats in a pale void: a runway, ten stairs and a handrail. You drop in at the top, try a trick, and land it or bail. Either way you are back at the top a moment later for another go.
 
 ![A noseslide down the handrail](docs/noseslide.jpg)
@@ -18,7 +20,9 @@ One spot floats in a pale void: a runway, ten stairs and a handrail. You drop in
 
 ## Playing
 
-There is no public address to play at yet, so the game is run on your own computer. You need [Node.js](https://nodejs.org/) 22.12 or newer, a browser with WebGL 2, and a keyboard.
+Play at https://jiidu.github.io/spotti/ with a browser that has WebGL 2, and a keyboard. Skating alone works there; multiplayer needs a server, which that address does not have.
+
+To run the game on your own computer, multiplayer included, you need [Node.js](https://nodejs.org/) 22.12 or newer:
 
 ```sh
 git clone https://github.com/jiidu/spotti.git
