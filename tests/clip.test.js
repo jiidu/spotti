@@ -115,3 +115,12 @@ test('broken replay files are refused', () => {
   assert.throws(() => clipFromFile(JSON.stringify({ ...file, data: file.data.slice(0, 40) })));
   assert.throws(() => clipFromFile(JSON.stringify({ ...file, version: 99 })));
 });
+
+test('recording works without HTTPS, where the browser has no crypto.randomUUID', (t) => {
+  const getRandomValues = (bytes) => crypto.getRandomValues(bytes);
+  const { crypto } = globalThis;
+  t.mock.getter(globalThis, 'crypto', () => ({ getRandomValues }));
+  const [first, second] = [recordOllie().clip, recordOllie().clip];
+  assert.match(first.id, /^[0-9a-f]{32}$/);
+  assert.notEqual(first.id, second.id);
+});

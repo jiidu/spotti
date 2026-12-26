@@ -13,6 +13,13 @@ const FILE_VERSION = 1;
 const EVENT_TYPES = ['pop', 'catch', 'grind', 'clank', 'land', 'bail'];
 const MAX_TITLE_LENGTH = 120;
 const MAX_EVENTS = 200;
+const ID_BYTES = 16;
+
+/** crypto.randomUUID is missing when the game is served over plain HTTP, as in a local network. */
+function createId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(ID_BYTES));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 export class Recorder {
   constructor() {
@@ -50,7 +57,7 @@ export class Recorder {
       .filter((event) => event.time >= 0);
     const { landed, reason, tricks, score } = skater.result;
     const clip = {
-      id: crypto.randomUUID(),
+      id: createId(),
       createdAt: Date.now(),
       look: { ...look },
       title: landed ? tricks.join(' + ') : '',
@@ -107,7 +114,7 @@ export function clipFromFile(text) {
   }
   const clip = {
     // A new id, so an imported clip never replaces a saved one.
-    id: crypto.randomUUID(),
+    id: createId(),
     createdAt: Number.isFinite(file.createdAt) ? file.createdAt : Date.now(),
     look: sanitizeLook(file.look),
     title: cleanText(file.title, MAX_TITLE_LENGTH),
