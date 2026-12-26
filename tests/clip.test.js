@@ -65,6 +65,26 @@ test('the extra trick after the landing gets its own slow motion', () => {
   assert.ok(edit.slowZones[0].end <= edit.slowZones[1].start);
 });
 
+test('the default edit shows the stairs from below and from the rail', () => {
+  const camerasOf = (script) => {
+    const recorder = new Recorder();
+    const skater = skate(script, { onStep: (s) => recorder.capture(s) });
+    return recorder.finish(skater, DEFAULT_LOOK).edit.cuts.map(({ camera }) => camera);
+  };
+  const shots = ['follow', 'stairs', 'rail', 'stairs'];
+  assert.deepEqual(camerasOf(popAt(-1)), shots);
+  assert.deepEqual(
+    camerasOf((s) => {
+      if (s.mode === 'ride' && !s.result) s.position.z = 0;
+      return popAt(-3)(s);
+    }),
+    shots,
+  );
+  // An ollie far up the runway is out of sight from below, so the camera stays behind.
+  const flatOllie = (s) => ({ push: true, crouch: s.time > 0.6 && s.time < 1 });
+  assert.equal(camerasOf(flatOllie)[0], 'follow');
+});
+
 test('a new cut or slow zone replaces the one at the same moment', () => {
   const empty = { cuts: [{ time: 0, camera: 'follow' }], slowZones: [] };
   const cut = addCut(addCut(empty, 1, 'side'), 1.01, 'drone');
