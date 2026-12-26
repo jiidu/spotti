@@ -4,7 +4,7 @@
 
 **Play: https://jiidu.github.io/spotti/**
 
-More games by me: [Jiidu Games](https://jiidu.github.io/games/).
+More games by me: [jiidusoft](https://jiidu.github.io/games/).
 
 One spot floats in a pale void: a runway, ten stairs and a handrail. You drop in at the top, try a trick, and land it or bail. Either way you are back at the top a moment later for another go.
 
