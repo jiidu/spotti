@@ -53,6 +53,18 @@ test('the default edit slows the trick down and cuts between cameras', () => {
   assert.notEqual(cameraAt(clip.edit, pop), 'follow');
 });
 
+test('the extra trick after the landing gets its own slow motion', () => {
+  const recorder = new Recorder();
+  const skater = skate(
+    (s) => (s.result ? { crouch: s.timeLeft > 2 && !s.isBonusUsed } : popAt(-1)(s)),
+    { onStep: (s) => recorder.capture(s) },
+  );
+  const { edit, title } = recorder.finish(skater, DEFAULT_LOOK);
+  assert.equal(title, 'Ollie + Ollie');
+  assert.equal(edit.slowZones.length, 2);
+  assert.ok(edit.slowZones[0].end <= edit.slowZones[1].start);
+});
+
 test('a new cut or slow zone replaces the one at the same moment', () => {
   const empty = { cuts: [{ time: 0, camera: 'follow' }], slowZones: [] };
   const cut = addCut(addCut(empty, 1, 'side'), 1.01, 'drone');

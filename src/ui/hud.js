@@ -30,12 +30,13 @@ export class Hud {
   }
 
   showResult(result) {
-    const { landed, tricks, score, quality, reason } = result;
+    const { landed, tricks, score, quality, reason, bonusReason } = result;
     const title = landed ? tricks.join(' + ') : 'Kaaduit';
     const detail = landed
       ? `${QUALITY_LABELS[quality]} · ${formatPoints(score)}`
       : BAIL_REASONS[reason];
-    this.result.replaceChildren(element('strong', {}, title), element('span', {}, detail));
+    const bonus = bonusReason ? ` · Lisätemppu: ${BAIL_REASONS[bonusReason]}` : '';
+    this.result.replaceChildren(element('strong', {}, title), element('span', {}, detail + bonus));
     this.result.dataset.landed = landed;
     this.result.hidden = false;
     clearTimeout(this.resultTimer);

@@ -128,3 +128,69 @@ test('the body stays in one piece through a fall', () => {
   assert.equal(skater.result.landed, false);
   assert.ok(longestShin < 0.55, `shin stretched to ${longestShin}`);
 });
+
+/** An ollie down the stairs, then `after(skater)` once it has been landed. */
+const thenAfterLanding = (after) => (skater) => (skater.result ? after(skater) : popAt(-1)(skater));
+const crouchBriefly = (skater) => ({
+  crouch: skater.mode === 'ride' && skater.timeLeft > 2 && !skater.isBonusUsed,
+});
+
+test('one more trick fits in after the landing and adds to the line', () => {
+  const skater = skate(
+    thenAfterLanding((s) => ({
+      ...crouchBriefly(s),
+      flipLeft: s.isBonusUsed && inFirstMoments(s),
+    })),
+  );
+  assert.deepEqual(skater.result.tricks, ['Ollie', 'Kickflip']);
+  assert.ok(skater.result.score > skate(popAt(-1)).result.score);
+  assert.ok(skater.isFinished);
+});
+
+test('there is only one extra trick', () => {
+  let pops = 0;
+  const skater = skate(
+    thenAfterLanding((s) => ({ crouch: Math.floor(s.time * 5) % 2 === 0 })),
+    { onStep: (s) => (pops = s.events.filter(({ type }) => type === 'pop').length) },
+  );
+  assert.equal(pops, 2);
+  assert.ok(skater.isFinished);
+  assert.notEqual(skater.mode, 'bail');
+});
+
+test('bailing the extra trick keeps what was already landed', () => {
+  const skater = skate(thenAfterLanding((s) => ({ ...crouchBriefly(s), flipLeft: s.isBonusUsed })));
+  assert.equal(skater.mode, 'bail');
+  assert.equal(skater.result.landed, true);
+  assert.deepEqual(skater.result.tricks, ['Ollie']);
+  assert.equal(skater.result.bonusReason, 'flip');
+});
+
+test('even the fastest skater has room for the extra trick', () => {
+  const stats = { pop: 1.05, flip: 1, steer: 1, speed: 1.12, balance: 1, landing: 1 };
+  const popLate = (s) => ({ crouch: s.mode === 'ride' && s.timeLeft > 0.1 && !s.isBonusUsed });
+  const skater = skate(thenAfterLanding(popLate), { stats });
+  assert.deepEqual(skater.result.tricks, ['Ollie', 'Ollie']);
+  assert.equal(skater.result.bonusReason, null);
+});
+
+test('the pushing foot is on the ground while it gives speed', () => {
+  skate((s) => ({ push: s.position.x < -8 }), {
+    onStep: ({ pose, pushPhase, position }) => {
+      if (pushPhase === null || pushPhase < 0.32 || pushPhase > 0.54) return;
+      const ankle = pose.joints[JOINT.footR * 3 + 1] - position.y;
+      assert.ok(Math.abs(ankle - 0.09) < 0.04, `ankle at ${ankle} in phase ${pushPhase}`);
+    },
+  });
+});
+
+test('pushing after an ollie on the flat still gives enough speed to clear the stairs', () => {
+  for (const popTime of [0.4, 0.6, 0.8, 1, 1.2, 1.5]) {
+    const CROUCH_TIME = 0.4;
+    const skater = skate((s) => ({
+      push: true,
+      crouch: s.time > popTime && s.time < popTime + CROUCH_TIME,
+    }));
+    assert.deepEqual(skater.result.tricks, ['Ollie', 'Drop'], `ollie at ${popTime} s`);
+  }
+});

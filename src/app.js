@@ -150,6 +150,8 @@ export class App {
 
   handleResult(result) {
     this.hud.showResult(result);
+    // A failed extra trick changes neither the points nor what the others were told.
+    if (result.bonusReason) return;
     if (result.score > this.best) {
       this.best = result.score;
       localStorage.setItem(BEST_KEY, String(this.best));

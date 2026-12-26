@@ -77,7 +77,9 @@ const BALANCE_INSTABILITY = 9;
 const BALANCE_CONTROL = 12;
 const BALANCE_NOISE = 14;
 
-const OUTRO_DURATION = 2;
+// The time to start one more trick after the landing.
+const OUTRO_DURATION = 2.5;
+const BONUS_OUTRO_DURATION = 1.6;
 const BAIL_DURATION = 2.8;
 const FALL_DEPTH = 0.6;
 const TIP_GRIND_PITCH = 0.3;
@@ -119,9 +121,9 @@ export class Skater {
 
     // Only for the pose.
     this.crouch = 0;
+    this.pushStance = 0;
     this.lean = 0;
     this.pitch = 0;
-    this.pushStance = 0;
     this.rideHeight = RIDE_HEIGHT.ground;
 
     this.isSteerLatched = false;
@@ -132,6 +134,7 @@ export class Skater {
     this.line = [];
     this.events = [];
     this.result = null;
+    this.isBonusUsed = false;
     this.timeLeft = Infinity;
     this.ragdoll = null;
     this.pose.update(this);
@@ -177,6 +180,7 @@ export class Skater {
     const isRollingOut = this.result !== null;
     if (isRollingOut) {
       this.speed = approach(this.speed, 0, OUTRO_DECELERATION * dt);
+      if (!this.isBonusUsed) this.stepCharge(dt, input);
     } else {
       this.stepPush(dt, input);
       this.stepCharge(dt, input);
@@ -221,8 +225,15 @@ export class Skater {
     if (input.crouch) {
       this.charge = Math.min(1, this.charge + dt / CHARGE_TIME);
     } else if (this.charge > 0) {
+      if (this.result) this.startBonusTrick();
       this.pop(POP_SPEED);
     }
+  }
+
+  /** One more trick after the landing: the attempt now ends when that one does. */
+  startBonusTrick() {
+    this.isBonusUsed = true;
+    this.timeLeft = Infinity;
   }
 
   steer(dt, input) {
@@ -407,7 +418,8 @@ export class Skater {
     this.crouch = Math.max(this.crouch, LANDING_CROUCH);
 
     const isAtBottom = this.position.x > 0;
-    if (isAtBottom) this.finish({ landed: true, reason: null }, OUTRO_DURATION);
+    const outro = this.isBonusUsed ? BONUS_OUTRO_DURATION : OUTRO_DURATION;
+    if (isAtBottom) this.finish({ landed: true, reason: null }, outro);
   }
 
   rateLanding(offAngle, flipProgress) {
@@ -547,9 +559,13 @@ export class Skater {
     this.mode = 'bail';
     this.emit('bail');
     this.ragdoll = new Ragdoll(this.pose, this.velocity, this.random);
-    const isAlreadyLanded = this.result !== null;
-    if (isAlreadyLanded) return;
-    this.finish({ landed: false, reason }, BAIL_DURATION);
+    if (this.result === null) {
+      this.finish({ landed: false, reason }, BAIL_DURATION);
+      return;
+    }
+    // What was already landed stays landed, whatever happens after it.
+    this.timeLeft = BAIL_DURATION;
+    this.result = { ...this.result, bonusReason: reason };
   }
 
   finish({ landed, reason }, duration) {
@@ -560,6 +576,8 @@ export class Skater {
       tricks,
       quality: this.line.at(-1)?.quality ?? null,
       score: landed ? scoreLine(this.line) : 0,
+      // Why the extra trick after the landing failed, if it did.
+      bonusReason: null,
     };
     this.timeLeft = duration;
   }
@@ -571,6 +589,8 @@ export class Skater {
     const leanTarget = this.mode === 'grind' ? this.balance : steering * 0.3 * (this.speed > 0.5);
     this.lean = ease(this.lean, leanTarget, 10, dt);
     this.crouch = ease(this.crouch, this.crouchTarget(), 11, dt);
+    // Slow enough that the body stays turned forward from one push to the next.
+    this.pushStance = ease(this.pushStance, Number(this.pushPhase !== null), 6, dt);
     this.pitch = ease(this.pitch, this.pitchTarget(), 22, dt);
     this.rideHeight = ease(this.rideHeight, this.rideHeightTarget(), 25, dt);
   }
@@ -589,8 +609,6 @@ export class Skater {
   /** Positive lifts the end of the board that points in the skating direction. */
   pitchTarget() {
     if (this.mode === 'grind') {
-    // Slow enough that the body stays turned forward from one push to the next.
-    this.pushStance = ease(this.pushStance, Number(this.pushPhase !== null), 6, dt);
       const { type } = this.trick.grind;
       if (type === 'fiveO' || type === 'tailslide') return TIP_GRIND_PITCH;
       if (type === 'nosegrind' || type === 'noseslide') return -TIP_GRIND_PITCH;

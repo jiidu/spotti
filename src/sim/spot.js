@@ -13,7 +13,8 @@ export const SPOT = {
   // The first riser is at x = 0, so ten risers have nine treads between them.
   stairsEnd: (STEP_COUNT - 1) * STEP_TREAD,
   runwayStart: -16,
-  landingEnd: 27,
+  // Long enough for rolling out, one more trick and rolling out again.
+  landingEnd: 34,
   halfWidth: 4,
 };
 

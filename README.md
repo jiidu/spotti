@@ -28,7 +28,9 @@ For development, run `npm run dev` for the game and `npm run server` beside it f
 | E / Q       |                         | Hold for a boardslide / lipslide |                       |
 | V / R / Esc | Replay / restart / menu |                                  |                       |
 
-Two arrows together make a combined flip (← ↓ is a varial kickflip), and holding an arrow makes the board turn again. Let go of E or Q before landing, or the board lands sideways. Without E or Q a skater lined up with the rail goes into a 50-50.
+Two arrows together make a combined flip (← ↓ is a varial kickflip), and holding an arrow makes the board turn again. After landing at the bottom there is time for one more trick; bailing it does not take away what was already landed.
+
+Let go of E or Q before landing, or the board lands sideways. Without E or Q a skater lined up with the rail goes into a 50-50.
 
 In a replay Space plays and pauses, ← and → step one frame, and the number keys choose the camera.
 

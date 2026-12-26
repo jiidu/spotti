@@ -10,7 +10,7 @@ const STEP = 1 / 120;
 const MAX_FRAME_TIME = 0.1;
 
 export class Session {
-  /** `onEvent(type)` is called for sounds, `onResult(result)` once an attempt is decided. */
+  /** `onEvent(type)` is called for sounds, `onResult(result)` each time it changes. */
   constructor(look, { onEvent, onResult, onClip }) {
     this.handlers = { onEvent, onResult, onClip };
     this.recorder = new Recorder();
@@ -28,7 +28,7 @@ export class Session {
     this.recorder.start();
     this.unusedTime = 0;
     this.handledEvents = 0;
-    this.isResultTold = false;
+    this.toldResult = null;
   }
 
   update(dt, input) {
@@ -51,8 +51,9 @@ export class Session {
     for (; this.handledEvents < events.length; this.handledEvents++) {
       this.handlers.onEvent(events[this.handledEvents].type);
     }
-    if (result && !this.isResultTold) {
-      this.isResultTold = true;
+    // The result changes once more if there is an extra trick after the landing.
+    if (result !== this.toldResult) {
+      this.toldResult = result;
       this.handlers.onResult(result);
     }
   }
