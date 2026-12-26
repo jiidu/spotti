@@ -194,3 +194,38 @@ test('pushing after an ollie on the flat still gives enough speed to clear the s
     assert.deepEqual(skater.result.tricks, ['Ollie', 'Drop'], `ollie at ${popTime} s`);
   }
 });
+
+test('A or D always spins in the air, also when it was held before leaving the ground', () => {
+  for (const [key, direction] of [
+    ['left', 1],
+    ['right', -1],
+  ]) {
+    const popWithKeyHeld = (s) => ({
+      ...popAt(-1)(s),
+      [key]: s.position.x > -1.3 && s.airTime < 0.45,
+    });
+    let spinAfterPop = 0;
+    const skater = skate(popWithKeyHeld, {
+      onStep: (s) => {
+        if (s.mode === 'air' && s.airTime < 0.3) spinAfterPop = s.spin;
+      },
+    });
+    assert.ok(spinAfterPop * direction > 1, `${key} turned ${spinAfterPop}`);
+    assert.deepEqual(skater.result.tricks, [direction > 0 ? 'FS 180' : 'BS 180']);
+  }
+});
+
+test('A or D held on the rail spins when leaving it', () => {
+  let spinAfterRail = 0;
+  skate(
+    popAt(-2.5, (s) =>
+      isOnTheWayIn(s) ? { boardslide: true } : { left: s.position.x > RAIL.end.x - 0.3 },
+    ),
+    {
+      onStep: (s) => {
+        if (s.mode === 'air' && s.trick.exit) spinAfterRail = s.spin;
+      },
+    },
+  );
+  assert.ok(spinAfterRail > 0.5, `turned ${spinAfterRail}`);
+});

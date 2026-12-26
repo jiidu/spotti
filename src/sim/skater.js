@@ -126,7 +126,6 @@ export class Skater {
     this.pitch = 0;
     this.rideHeight = RIDE_HEIGHT.ground;
 
-    this.isSteerLatched = false;
     this.trick = null;
     this.takeoffHeight = SPOT.topHeight;
     // 1 when the rail was on the skater's left at takeoff, otherwise -1.
@@ -275,8 +274,6 @@ export class Skater {
     this.pushPhase = null;
     this.charge = 0;
     this.airTime = 0;
-    // Keys held for steering or balance must not turn into a spin: it takes a new press.
-    this.isSteerLatched = true;
   }
 
   get currentAir() {
@@ -306,8 +303,7 @@ export class Skater {
 
   stepSpin(dt, input) {
     const turning = Number(input.left) - Number(input.right);
-    if (turning === 0) this.isSteerLatched = false;
-    if (turning !== 0 && !this.isSteerLatched) {
+    if (turning !== 0) {
       this.spinRate = approach(this.spinRate, turning * SPIN_RATE, SPIN_ACCELERATION * dt);
       this.spin += this.spinRate * dt;
       return;
