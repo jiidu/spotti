@@ -8,6 +8,7 @@ export const fi = {
     source: 'Lähdekoodi',
     name: 'Nimi',
     playAlone: 'Skeittaa yksin',
+    playWithBots: 'Skeittaa bottien kanssa',
     withFriends: 'Kavereiden kanssa',
     roomCode: 'Spotin koodi',
     join: 'Liity',
@@ -39,6 +40,7 @@ export const fi = {
   hud: {
     best: 'Paras',
     spot: 'Spotti',
+    withBots: 'bottien kanssa',
     copyInvitation: 'Kopioi kutsu',
     invitationCopied: 'Kutsulinkki kopioitu',
     invitation: 'Kutsulinkki: {link}',
@@ -69,7 +71,7 @@ export const fi = {
     connecting: 'Yhdistetään…',
     badRoom: 'Spotin koodissa on 3–12 kirjainta tai numeroa.',
     full: 'Spotti on täynnä.',
-    closed: 'Palvelimeen ei saada yhteyttä. Voit skeitata yksin.',
+    closed: 'Palvelimeen ei saada yhteyttä. Voit skeitata yksin tai bottien kanssa.',
     lost: 'Yhteys katkesi. Jatkat yksin.',
   },
   replay: {

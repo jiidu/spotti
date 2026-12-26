@@ -8,6 +8,7 @@ export const en = {
     source: 'Source code',
     name: 'Name',
     playAlone: 'Skate alone',
+    playWithBots: 'Skate with bots',
     withFriends: 'With friends',
     roomCode: 'Spot code',
     join: 'Join',
@@ -39,6 +40,7 @@ export const en = {
   hud: {
     best: 'Best',
     spot: 'Spot',
+    withBots: 'with bots',
     copyInvitation: 'Copy invitation',
     invitationCopied: 'Invitation link copied',
     invitation: 'Invitation link: {link}',
@@ -69,7 +71,7 @@ export const en = {
     connecting: 'Connecting…',
     badRoom: 'A spot code has 3–12 letters or digits.',
     full: 'The spot is full.',
-    closed: 'The server cannot be reached. You can skate alone.',
+    closed: 'The server cannot be reached. You can skate alone or with bots.',
     lost: 'The connection was lost. You go on alone.',
   },
   replay: {

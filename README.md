@@ -11,7 +11,7 @@ One spot floats in a pale void: a runway, ten stairs and a handrail. You drop in
 - **Tricks from skating, not from a menu.** Ollies, flips, spins and grabs combine freely, and a slide is a boardslide, lipslide, noseslide or tailslide by how and where the board lands on the rail.
 - **Your own skater and board.** Clothes, deck, graphic, trucks and wheels. The parts change how the board rides a little.
 - **Replays.** Every attempt is recorded. Scrub it, slow it down, cut between camera angles, and save it as a replay or a video.
-- **Alone or together.** Up to eight skaters on the same spot. See [Multiplayer](#multiplayer) for its state.
+- **Alone, with bots or together.** Bots skate the same spot under the same physics as you: they take turns, land, bail, come and go. Online there is room for eight skaters; see [Multiplayer](#multiplayer) for its state.
 - **English and Finnish.**
 
 | The skater                               | The replay                                              |
@@ -20,7 +20,7 @@ One spot floats in a pale void: a runway, ten stairs and a handrail. You drop in
 
 ## Playing
 
-Play at https://jiidu.github.io/spotti/ with a browser that has WebGL 2, and a keyboard. Skating alone works there; multiplayer needs a server, which that address does not have.
+Play at https://jiidu.github.io/spotti/ with a browser that has WebGL 2, and a keyboard. Skating alone and with bots works there; multiplayer needs a server, which that address does not have.
 
 To run the game on your own computer, multiplayer included, you need [Node.js](https://nodejs.org/) 22.12 or newer:
 
@@ -63,7 +63,7 @@ Then open http://localhost:8787.
 
 The multiplayer server is part of this repository: `npm start` serves both the game and the online sessions, on one port. One player opens a spot and sends the invitation link or the code to the others.
 
-**It has not been tested with real players over the internet yet**, only automatically with two browsers on one computer. Expect rough edges, and please report them. There will probably be a public server at some point; until then someone has to run one.
+**It has not been tested with real players over the internet yet.** It has been tested on one computer: with browsers over a slow and uneven connection, and with 320 simulated players in 40 full spots at once. Expect rough edges, and please report them. There will probably be a public server at some point; until then someone has to run one.
 
 - The port is 8787, or what the `PORT` environment variable says.
 - For the internet, put the server behind a proxy that gives it HTTPS and passes WebSocket connections at `/ws`.
@@ -79,7 +79,7 @@ Plain JavaScript with [Three.js](https://threejs.org/) for drawing, [ws](https:/
 - `src/shared`: used by both the browser and the server: gear, the packed frame format and the protocol.
 - `src/replay`: recording, the edit (camera cuts and slow motion), playback, saving and video export.
 - `src/view`: the 3D models and cameras. A skater is always drawn from a frame, whether it comes from the simulation, a replay or the network.
-- `src/net`, `server`: online sessions.
+- `src/net`, `server`: online sessions. `src/net/botRoom.js` stands in for the server when skating with bots, whose decisions are in `src/sim/bot.js`.
 - `src/ui`, `src/app.js`: the screens, the texts (`src/ui/languages`) and what ties everything together.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and tests. The tests run in Chromium; other browsers have not been tried yet.

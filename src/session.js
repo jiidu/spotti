@@ -10,8 +10,12 @@ const STEP = 1 / 120;
 const MAX_FRAME_TIME = 0.1;
 
 export class Session {
-  /** `onEvent(type)` is called for sounds, `onResult(result)` each time it changes. */
-  constructor(look, { onEvent, onResult, onClip }) {
+  /**
+   * `onEvent(type)` is called for sounds, `onResult(result)` each time it changes. `start` is the
+   * place at the top where every attempt begins.
+   */
+  constructor(look, { onEvent, onResult, onClip }, start) {
+    this.start = start;
     this.handlers = { onEvent, onResult, onClip };
     this.recorder = new Recorder();
     this.setLook(look);
@@ -19,7 +23,7 @@ export class Session {
 
   setLook(look) {
     this.look = look;
-    this.skater = new Skater({ stance: look.stance, stats: statsFor(look) });
+    this.skater = new Skater({ stance: look.stance, stats: statsFor(look), start: this.start });
     this.restart();
   }
 
