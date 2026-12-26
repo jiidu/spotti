@@ -193,6 +193,7 @@ kbd {
   font-size: 18px;
 }
 
+#play-bots,
 #create-room {
   width: 100%;
   margin-top: 8px;
