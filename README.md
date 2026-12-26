@@ -1,5 +1,7 @@
 # Spotti
 
+By JP Hakoluoto.
+
 A 3D skateboarding game for the browser. Make your own skater and board, drop in at the top of the spot and try a trick down the stairs or on the handrail. Land it or bail; either way the next attempt starts from the top by itself. Skate alone or with up to eight friends on the same spot, and watch, edit and save replays of every attempt.
 
 The game is in English and Finnish; the language is chosen in the menu. The texts are in `src/ui/languages`.
@@ -52,3 +54,7 @@ npm test             # simulation, replays, gear and server
 npm run test:e2e     # the built game in a browser (Playwright)
 npm run format
 ```
+
+## Version
+
+The version is in `package.json` and is shown at the bottom of the menu. Every change that players notice raises it: `npm version patch --no-git-tag-version` goes from 0.2.0 to 0.2.1.

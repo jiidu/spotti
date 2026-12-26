@@ -1,8 +1,9 @@
 {
   "name": "spotti",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A 3D skateboarding game for the browser: one spot, online sessions and replays",
+  "author": "JP Hakoluoto",
   "type": "module",
   "scripts": {
     "dev": "vite",

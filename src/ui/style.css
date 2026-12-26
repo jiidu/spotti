@@ -161,6 +161,12 @@ kbd {
   overflow-y: auto;
 }
 
+.menu-footer {
+  margin-top: 16px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
 .tabs {
   display: flex;
   gap: 4px;

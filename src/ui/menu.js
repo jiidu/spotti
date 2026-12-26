@@ -27,6 +27,7 @@ export class Menu {
     this.tab = 'play';
     this.clips = { recent: [], saved: [] };
     this.connectLanguages();
+    byId('version').textContent = import.meta.env.VITE_VERSION;
     this.connectPlayTab();
     this.connectReplaysTab();
     byId('randomize').addEventListener('click', () => {

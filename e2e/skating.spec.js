@@ -1,3 +1,4 @@
+import packageInfo from '../package.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
 import { result, skateOnce, watchErrors } from './helpers.js';
 
@@ -45,4 +46,11 @@ test('the game starts in English, and the chosen language is kept', async ({ pag
   await expect(page.getByRole('group', { name: 'Renkaat' })).toBeVisible();
   await page.getByLabel('Kieli').selectOption('English');
   await expect(page.getByRole('group', { name: 'Wheels', exact: true })).toBeVisible();
+});
+
+test('the menu tells the version and the author', async ({ page }) => {
+  await page.goto('/');
+  const footer = page.locator('.menu-footer');
+  await expect(footer).toContainText(`Spotti ${packageInfo.version}`);
+  await expect(footer).toContainText('JP Hakoluoto');
 });

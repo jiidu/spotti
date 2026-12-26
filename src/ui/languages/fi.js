@@ -2,6 +2,7 @@ export const fi = {
   menu: {
     label: 'Valikko',
     language: 'Kieli',
+    author: 'Tekijä: JP Hakoluoto',
     name: 'Nimi',
     playAlone: 'Skeittaa yksin',
     withFriends: 'Kavereiden kanssa',

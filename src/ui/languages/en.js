@@ -2,6 +2,7 @@ export const en = {
   menu: {
     label: 'Menu',
     language: 'Language',
+    author: 'Made by JP Hakoluoto',
     name: 'Name',
     playAlone: 'Skate alone',
     withFriends: 'With friends',
