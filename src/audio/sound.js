@@ -45,6 +45,8 @@ export class Sound {
     this.noise = this.createNoise();
     this.rolling = this.createLoop('lowpass', 520, 0.8);
     // Wood sliding on steel is a dull hiss; trucks on steel make the whole rail ring.
+    // Wheels pushed sideways over concrete growl.
+    this.skidding = this.createLoop('bandpass', 850, 0.9);
     this.sliding = this.createLoop('bandpass', 1500, 1.4);
     this.grinding = this.createMetalLoop();
   }
@@ -134,6 +136,7 @@ export class Sound {
     if (!this.context) return;
     const loudness = Math.min(1, speed / 6) * Math.min(1, rate * 1.5);
     this.setLoop(this.rolling, surface === 'ground' ? loudness * 0.5 : 0, rate * (0.5 + speed / 9));
+    this.setLoop(this.skidding, surface === 'powerslide' ? loudness * 0.9 : 0, rate);
     this.setLoop(this.sliding, surface === 'rail' ? loudness * 0.55 : 0, rate);
     this.setLoop(this.grinding, surface === 'truck' ? loudness * 0.6 : 0, rate);
     this.tuneMetal(rate, speed);

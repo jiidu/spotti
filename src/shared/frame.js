@@ -10,7 +10,7 @@ const INT16_MAX = 32767;
 
 // 'rail' is the wooden deck sliding on the rail and 'truck' the metal trucks grinding on it. Saved
 // replays store the index, so new ones go to the end.
-export const SURFACES = ['air', 'ground', 'rail', 'truck'];
+export const SURFACES = ['air', 'ground', 'rail', 'truck', 'powerslide'];
 
 const JOINT_VALUES = JOINT_COUNT * 3;
 const BOARD_POSITION = JOINT_VALUES;

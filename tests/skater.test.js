@@ -328,3 +328,56 @@ test('A or D held on the rail spins when leaving it', () => {
   );
   assert.ok(spinAfterRail > 0.5, `turned ${spinAfterRail}`);
 });
+
+/** Rolls at speed on the runway with S held between two moments; tells what was seen. */
+function powerslide(keys = {}, options = {}) {
+  const seen = { slideTurn: 0, surfaces: new Set() };
+  const isSliding = (s) => s.time > 1.2 && s.time < 1.7;
+  skate((s) => (s.time < 1.2 ? { push: true } : isSliding(s) ? { brake: true, ...keys } : {}), {
+    ...options,
+    onStep: (s) => {
+      if (s.time < 1.2) seen.speedBefore = s.speed;
+      if (isSliding(s)) {
+        seen.speedAfter = s.speed;
+        seen.surfaces.add(s.surface);
+        if (Math.abs(s.slideTurn) > Math.abs(seen.slideTurn)) seen.slideTurn = s.slideTurn;
+      }
+      if (s.time > 2 && s.time < 2.1) seen.turnLeftOver = s.slideTurn;
+    },
+  });
+  return seen;
+}
+
+test('S on the ground powerslides: the board turns across, skids and brakes', () => {
+  const seen = powerslide();
+  assert.ok(seen.surfaces.has('powerslide'));
+  assert.ok(seen.speedAfter < seen.speedBefore - 1);
+  assert.equal(seen.turnLeftOver, 0);
+});
+
+test('a powerslide turns the chest forward, or the way A or D says', () => {
+  assert.ok(powerslide().slideTurn > 1);
+  assert.ok(powerslide({}, { stance: 'goofy' }).slideTurn < -1);
+  assert.ok(powerslide({ right: true }).slideTurn < -1);
+});
+
+test('a powerslide after the landing keeps the trick', () => {
+  let hasSkidded = false;
+  const skater = skate((s) => (s.result ? { brake: true } : popAt(-1)(s)), {
+    onStep: (s) => (hasSkidded ||= s.surface === 'powerslide'),
+  });
+  assert.ok(hasSkidded);
+  assert.equal(skater.result.landed, true);
+  assert.equal(skater.speed, 0);
+});
+
+test('an ollie straight out of a powerslide can be landed', () => {
+  const skater = skate((s) => {
+    if (s.mode !== 'ride' || s.result) return {};
+    if (s.position.x < -1.6) return { push: true };
+    if (s.position.x < -1.2) return { brake: true };
+    return { crouch: s.position.x < -0.5 };
+  });
+  assert.equal(skater.result.landed, true);
+  assert.deepEqual(skater.result.tricks, ['Ollie']);
+});

@@ -22,7 +22,7 @@ export const en = {
   tabs: { play: 'Skate', skater: 'Skater', board: 'Board', replays: 'Replays' },
   controls: {
     space: 'Space',
-    ride: 'Push, brake',
+    ride: 'Push, powerslide',
     turn: 'Steer, spin in the air, balance on the rail',
     ollie: 'Hold and release: ollie',
     flips: 'Kickflip, heelflip',

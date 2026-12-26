@@ -56,6 +56,8 @@ const PUSH_ARM_SWING = [
 const GRAB_BOARD_LIFT = 0.16;
 const GRAB_HIP_DROP = 0.14;
 
+const SKID_LEAN_BACK = 0.2;
+
 // How far the chest turns towards the skating direction while pushing.
 const PUSH_BODY_TURN = 1.05;
 
@@ -119,7 +121,7 @@ export class Pose {
 
   updateBody(skater) {
     const push = skater.pushStance;
-    const facing = Math.cos(skater.bodyTurn) >= 0 ? 1 : -1;
+    const { facing } = skater;
     const yaw = skater.bodyYaw + push * PUSH_BODY_TURN * skater.stanceSign * facing;
     const frame = {
       along: new Vector3(Math.cos(yaw), 0, -Math.sin(yaw)),
@@ -136,6 +138,8 @@ export class Pose {
     hips.y += legLength + BODY.ankleHeight + push * strideHeight;
     // The weight rests on the front foot while the other one pushes.
     hips.addScaledVector(forward, push * 0.13);
+    // In a powerslide the weight stays behind the board, against the speed.
+    hips.addScaledVector(forward, -skater.skidStance * SKID_LEAN_BACK);
     hips.y -= skater.grabReach * GRAB_HIP_DROP;
     hips.addScaledVector(sideways, skater.lean * 0.22);
     hips.addScaledVector(frame.chest, -0.1 * skater.crouch);
@@ -219,7 +223,7 @@ export class Pose {
     const spine = up
       .clone()
       .addScaledVector(chest, 0.12 + crouch * 0.65 + skater.grabReach * 1.1)
-      .addScaledVector(forward, push * 0.2)
+      .addScaledVector(forward, push * 0.2 - skater.skidStance * 0.5)
       .addScaledVector(sideways, lean * 0.7)
       .normalize();
     const neck = hips.clone().addScaledVector(spine, BODY.spine);
@@ -240,7 +244,8 @@ export class Pose {
       // The shoulder of the grabbing hand reaches down and the other one rises.
       .addScaledVector(up, skater.grabReach * 0.55)
       .normalize();
-    const isBusy = skater.mode === 'ride' ? crouch * 0.4 : 1;
+    const ridingRaise = Math.max(crouch * 0.4, skater.skidStance * 0.85);
+    const isBusy = skater.mode === 'ride' ? ridingRaise : 1;
     const swing = push * samplePath(PUSH_ARM_SWING, skater.pushPhase ?? 0);
     const raise = clamp(isBusy + Math.abs(lean), 0, 1.2);
     const [frontSide, backSide] = stanceSign > 0 ? ['L', 'R'] : ['R', 'L'];

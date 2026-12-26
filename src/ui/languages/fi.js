@@ -22,7 +22,7 @@ export const fi = {
   tabs: { play: 'Skeittaa', skater: 'Skeittari', board: 'Lauta', replays: 'Replayt' },
   controls: {
     space: 'Väli',
-    ride: 'Potki, jarruta',
+    ride: 'Potki, powerslide',
     turn: 'Käänny, pyöri ilmassa, tasapainota kaiteella',
     ollie: 'Pidä pohjassa ja päästä: ollie',
     flips: 'Kickflip, heelflip',

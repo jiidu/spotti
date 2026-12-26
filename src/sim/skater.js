@@ -41,6 +41,14 @@ const CRUISE_SPEED_SHARE = 0.97;
 const MAX_SPEED = 6.6;
 const ROLL_FRICTION = 0.22;
 const BRAKE_DECELERATION = 5;
+
+// Just short of straight across, so that the skater still knows which way is forward.
+const POWERSLIDE_TURN = 1.4;
+const POWERSLIDE_TURN_RATE = 9;
+// Slower than this the wheels grip, and S only brakes.
+const MIN_POWERSLIDE_SPEED = 1.2;
+// Turned at least this much the wheels skid instead of rolling.
+const SKID_TURN = 0.5;
 const OUTRO_DECELERATION = 1.6;
 
 const TURN_RATE = 1.3;
@@ -145,6 +153,7 @@ export class Skater {
     // Only for the pose.
     this.crouch = 0;
     this.pushStance = 0;
+    this.skidStance = 0;
     this.grabReach = 0;
     this.lean = 0;
     this.pitch = 0;
@@ -171,9 +180,13 @@ export class Skater {
     return this.heading + this.bodyTurn + this.spin + this.slideTurn;
   }
 
+  get isSkidding() {
+    return this.mode === 'ride' && Math.abs(this.slideTurn) > SKID_TURN;
+  }
+
   /** What the board touches; drives sounds in the game and in replays. */
   get surface() {
-    if (this.mode === 'ride') return 'ground';
+    if (this.mode === 'ride') return this.isSkidding ? 'powerslide' : 'ground';
     if (this.mode === 'grind') return this.isSliding ? 'rail' : 'truck';
     return 'air';
   }
@@ -202,6 +215,7 @@ export class Skater {
 
   stepRide(dt, input) {
     const isRollingOut = this.result !== null;
+    this.stepPowerslide(dt, input);
     if (isRollingOut) {
       this.speed = approach(this.speed, 0, OUTRO_DECELERATION * dt);
       if (!this.isBonusUsed) this.stepCharge(dt, input);
@@ -228,9 +242,30 @@ export class Skater {
     }
   }
 
+  /** The board turns across the way it is going, the wheels skid and the speed goes. */
+  stepPowerslide(dt, input) {
+    const wantsToSlide = input.brake && !input.crouch && this.speed > MIN_POWERSLIDE_SPEED;
+    if (wantsToSlide) {
+      const steering = Number(input.left) - Number(input.right);
+      // The direction is chosen at the start; without a key the chest turns forward.
+      const direction = Math.sign(this.slideTurn) || steering || this.stanceSign * this.facing;
+      const target = direction * POWERSLIDE_TURN;
+      this.slideTurn = approach(this.slideTurn, target, POWERSLIDE_TURN_RATE * dt);
+      this.pushPhase = null;
+    } else {
+      this.slideTurn = approach(this.slideTurn, 0, POWERSLIDE_TURN_RATE * dt);
+    }
+    if (input.brake) this.speed = Math.max(0, this.speed - BRAKE_DECELERATION * dt);
+  }
+
+  /** 1 when the front foot leads, -1 when rolling the other way round after a half turn. */
+  get facing() {
+    return Math.cos(this.bodyTurn) >= 0 ? 1 : -1;
+  }
+
   stepPush(dt, input) {
     const cruiseSpeed = MAX_SPEED * this.stats.speed * CRUISE_SPEED_SHARE;
-    const wantsPush = input.push && !input.crouch && this.speed < cruiseSpeed;
+    const wantsPush = input.push && !input.crouch && !input.brake && this.speed < cruiseSpeed;
     if (this.pushPhase === null && wantsPush) this.pushPhase = 0;
     if (input.crouch) this.pushPhase = null;
 
@@ -241,8 +276,7 @@ export class Skater {
       if (isKicking) this.speed += (PUSH_SPEED_GAIN * this.stats.speed * dt) / kickDuration;
       if (this.pushPhase >= 1) this.pushPhase = null;
     }
-    const deceleration = input.brake ? BRAKE_DECELERATION : ROLL_FRICTION;
-    this.speed = clamp(this.speed - deceleration * dt, 0, MAX_SPEED * this.stats.speed);
+    this.speed = clamp(this.speed - ROLL_FRICTION * dt, 0, MAX_SPEED * this.stats.speed);
   }
 
   stepCharge(dt, input) {
@@ -262,7 +296,7 @@ export class Skater {
 
   steer(dt, input) {
     const steering = Number(input.left) - Number(input.right);
-    if (steering === 0) {
+    if (steering === 0 || this.isSkidding) {
       this.heading = approach(this.heading, 0, HEADING_RETURN_RATE * dt);
       return;
     }
@@ -637,6 +671,7 @@ export class Skater {
     this.crouch = ease(this.crouch, this.crouchTarget(), 11, dt);
     // Slow enough that the body stays turned forward from one push to the next.
     this.pushStance = ease(this.pushStance, Number(this.pushPhase !== null), 6, dt);
+    this.skidStance = ease(this.skidStance, Number(this.isSkidding), 10, dt);
     this.grabReach = ease(this.grabReach, Number(this.isGrabbing), 13, dt);
     this.pitch = ease(this.pitch, this.pitchTarget(), 22, dt);
     this.rideHeight = ease(this.rideHeight, this.rideHeightTarget(), 25, dt);
@@ -645,6 +680,7 @@ export class Skater {
   crouchTarget() {
     const ROLLING_CROUCH = 0.22;
     if (this.mode === 'grind') return 0.5 + this.charge * 0.3;
+    if (this.isSkidding) return 0.55;
     if (this.mode === 'ride')
       return Math.max(this.charge, this.speed > 0.5 ? ROLLING_CROUCH : 0.05);
     const POP_EXTENSION_TIME = 0.1;
