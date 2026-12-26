@@ -24,7 +24,7 @@ npm run format     # Prettier
 
 ## Branches
 
-Work goes to `dev` through a pull request, and `dev` goes to `main` through another. Open pull requests from forks against `dev`.
+Work goes to `dev` through a pull request, and `dev` goes to `main` through another. Every push to `main` tests, builds and publishes the game to GitHub Pages (`.github/workflows/pages.yml`). Open pull requests from forks against `dev`.
 
 ## License of contributions
 
