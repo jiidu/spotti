@@ -3,14 +3,21 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
+import { createGzip } from 'node:zlib';
 
 const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.md': 'text/plain; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
 };
+
+// Images are compressed already.
+const COMPRESSED_TYPES = new Set(['.html', '.js', '.css', '.svg', '.txt', '.xml', '.md']);
 
 /** Returns the file for a URL path, or null if the path is broken or leads out of the root. */
 export function resolveFile(root, url) {
@@ -39,9 +46,13 @@ export function createStaticHandler(root) {
     }
     // Built assets have a hash in their name, so they never change under the same address.
     const isHashed = file.startsWith(path.join(root, 'assets') + path.sep);
+    const extension = path.extname(file);
+    const canCompress = COMPRESSED_TYPES.has(extension);
+    const useGzip = canCompress && /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
     response.writeHead(200, {
-      'Content-Type': CONTENT_TYPES[path.extname(file)] ?? 'application/octet-stream',
-      'Content-Length': info.size,
+      'Content-Type': CONTENT_TYPES[extension] ?? 'application/octet-stream',
+      ...(useGzip ? { 'Content-Encoding': 'gzip' } : { 'Content-Length': info.size }),
+      ...(canCompress && { Vary: 'Accept-Encoding' }),
       'Cache-Control': isHashed ? 'public, max-age=31536000, immutable' : 'no-cache',
       'X-Content-Type-Options': 'nosniff',
     });
@@ -49,8 +60,8 @@ export function createStaticHandler(root) {
       response.end();
       return;
     }
-    createReadStream(file)
-      .on('error', () => response.destroy())
-      .pipe(response);
+    const content = createReadStream(file).on('error', () => response.destroy());
+    if (useGzip) content.pipe(createGzip()).pipe(response);
+    else content.pipe(response);
   };
 }

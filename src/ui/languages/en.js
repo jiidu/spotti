@@ -1,6 +1,7 @@
 export const en = {
   menu: {
     label: 'Menu',
+    tagline: 'A free, open source skateboarding game in your browser.',
     language: 'Language',
     author: 'Made by JP Hakoluoto',
     license: 'Free software without any warranty.',

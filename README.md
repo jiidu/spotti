@@ -1,6 +1,6 @@
 # Spotti
 
-A 3D skateboarding game for the browser, by JP Hakoluoto.
+**Spotti is a free, open source 3D skateboarding game for the browser**, made by JP Hakoluoto.
 
 One spot floats in a pale void: a runway, ten stairs and a handrail. You drop in at the top, try a trick, and land it or bail. Either way you are back at the top a moment later for another go.
 
@@ -64,6 +64,7 @@ The multiplayer server is part of this repository: `npm start` serves both the g
 - The port is 8787, or what the `PORT` environment variable says.
 - For the internet, put the server behind a proxy that gives it HTTPS and passes WebSocket connections at `/ws`.
 - The game can also be served as plain files and the server run elsewhere: `VITE_SERVER_URL=wss://example.org/ws npm run build`. Without any server everything but multiplayer works.
+- Give the public address when building, `SITE_URL=https://example.org/ npm run build`, so that search engines and link previews get the right addresses and a sitemap.
 - Every browser simulates its own skater. The server checks the messages and passes them on, so it needs little power, but it does not verify that a trick was really landed.
 
 ## How it is built
@@ -85,7 +86,7 @@ The version is in `package.json` and is shown at the bottom of the menu. It goes
 
 ## License
 
-Spotti is Copyright (C) 2026 JP Hakoluoto and is released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE) for the license text and [ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt) for the additional terms.
+Spotti is open source: Copyright (C) 2026 JP Hakoluoto, released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE) for the license text and [ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt) for the additional terms.
 
 In short, if you share a copy or a modified version:
 
