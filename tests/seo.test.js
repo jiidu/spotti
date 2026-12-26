@@ -40,6 +40,8 @@ test('titles and descriptions fit in search results', () => {
   const { tags } = build(undefined);
   const title = tags.find(({ tag }) => tag === 'title').children;
   const description = tags.find(({ attrs }) => attrs?.name === 'description').attrs.content;
+  assert.match(title, /JP Hakoluoto/);
+  assert.match(description, /JP Hakoluoto/);
   assert.ok(title.length <= 60, `title has ${title.length} characters`);
   assert.ok(description.length <= 160, `description has ${description.length} characters`);
 });

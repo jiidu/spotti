@@ -4,10 +4,19 @@
 import { en } from '../src/ui/languages/en.js';
 
 const SOURCE_URL = 'https://github.com/jiidu/spotti';
+// The same @id as on the author's own page, so search engines know it is the same person.
+const AUTHOR_URL = 'https://jiidu.github.io/games/';
+const AUTHOR = {
+  '@type': 'Person',
+  '@id': `${AUTHOR_URL}#author`,
+  name: 'JP Hakoluoto',
+  url: AUTHOR_URL,
+  sameAs: ['https://github.com/jiidu'],
+};
 const LICENSE_URL = 'https://www.gnu.org/licenses/gpl-3.0.html';
-const TITLE = 'Spotti – Free 3D Skateboarding Game in the Browser';
+const TITLE = 'Spotti – Free 3D Skateboarding Game by JP Hakoluoto';
 const DESCRIPTION =
-  'Free, open source 3D skateboarding game in your browser: flips, grinds and slides on a ' +
+  'Free, open source 3D skateboarding game by JP Hakoluoto: flips, grinds and slides on a ' +
   'ten-stair handrail, slow motion replays and online sessions.';
 const IMAGE = { file: 'social.jpg', width: '1200', height: '630' };
 const IMAGE_ALT = 'A skater in baggy jeans doing a noseslide down a red handrail';
@@ -40,7 +49,7 @@ function createStructuredData(siteUrl, version) {
     license: LICENSE_URL,
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-    author: { '@type': 'Person', name: 'JP Hakoluoto', url: 'https://github.com/jiidu' },
+    author: AUTHOR,
     sameAs: SOURCE_URL,
   };
   if (siteUrl) Object.assign(data, { url: siteUrl, image: siteUrl + IMAGE.file });

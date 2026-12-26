@@ -6,6 +6,7 @@ export const en = {
     author: 'Made by JP Hakoluoto',
     license: 'Free software without any warranty.',
     source: 'Source code',
+    moreGames: 'More games by me',
     name: 'Name',
     playAlone: 'Skate alone',
     playWithBots: 'Skate with bots',
