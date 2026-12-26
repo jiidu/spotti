@@ -9,7 +9,7 @@ export const BAIL_REASONS = {
   void: 'Tyhjyys kutsui',
 };
 
-export const QUALITY_LABELS = { clean: 'Puhdas', ok: 'Lämpätty', sketchy: 'Niukin naukin' };
+export const QUALITY_LABELS = { clean: 'Puhdas', ok: 'Ländätty', sketchy: 'Niukin naukin' };
 
 export const CONNECTION_ERRORS = {
   badRoom: 'Spotin koodissa on 3–12 kirjainta tai numeroa.',
