@@ -18,19 +18,19 @@ For development, run `npm run dev` for the game and `npm run server` beside it f
 
 ## Controls
 
-| Key         | On the ground           | In the air                   | On the rail           |
-| ----------- | ----------------------- | ---------------------------- | --------------------- |
-| W / S       | Push / brake            | Hold for a nose / tail grind |                       |
-| A / D       | Steer                   | Spin                         | Balance               |
-| Space       | Hold and release: ollie |                              | Hold and release: pop |
-| ← / →       |                         | Kickflip / heelflip          |                       |
-| ↓ / ↑       |                         | Pop shove-it / 360 flip      |                       |
-| F           |                         | Hold to grab the board       |                       |
-| V / R / Esc | Replay / restart / menu |                              |                       |
+| Key         | On the ground           | In the air                 | On the rail           |
+| ----------- | ----------------------- | -------------------------- | --------------------- |
+| W / S       | Push / brake            | Hold for a nosegrind / 5-0 |                       |
+| A / D       | Steer                   | Spin                       | Balance               |
+| Space       | Hold and release: ollie |                            | Hold and release: pop |
+| ← / →       |                         | Kickflip / heelflip        |                       |
+| ↓ / ↑       |                         | Pop shove-it / 360 flip    |                       |
+| F           |                         | Hold to grab the board     |                       |
+| V / R / Esc | Replay / restart / menu |                            |                       |
 
 Two arrows together make a combined flip (← ↓ is a varial kickflip), and holding an arrow makes the board turn again. After landing at the bottom there is time for one more trick; bailing it does not take away what was already landed.
 
-Line up with the rail and jump: the skater goes into a 50-50. A short press of A or D in the air leaves the board across the rail, which makes a boardslide or a lipslide. Let go of F before landing, or the landing is sketchy.
+Line up with the rail and jump: the skater goes into a 50-50. A short press of A or D in the air leaves the board across the rail for a slide. How it lands decides which one: on top of the rail, turning towards the side the rail was on is a boardslide and turning away a lipslide; coming down beside the rail, it is a noseslide or a tailslide by the end that lands on it. Let go of F before landing, or the landing is sketchy.
 
 In a replay Space plays and pauses, ← and → step one frame, and the number keys choose the camera.
 

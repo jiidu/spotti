@@ -28,8 +28,8 @@ export const fi = {
     flips: 'Kickflip, heelflip',
     shoves: 'Shove-it, 360 flip (yhdistele!)',
     grab: 'Pidä ilmassa: grab',
-    slide: 'Käännä poikittain kaiteelle: boardslide, lipslide',
-    tips: 'Kaiteelle tullessa: nose, tail',
+    slide: 'Lauta poikittain kaiteelle: boardslide, lipslide. Vierestä: noseslide, tailslide',
+    tips: 'Pidä kaiteelle tullessa: nosegrind, 5-0',
     other: 'Replay, alusta',
   },
   hud: {

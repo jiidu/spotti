@@ -81,11 +81,27 @@ const turnAcross =
 const slideWith = (key, keys, x = -3) =>
   skate(linedUpWithRail(popAt(x, turnAcross(key, keys)))).result.tricks;
 
-test('turning the board across the rail slides, by which end goes over it', () => {
+test('on top of the rail the turning direction chooses a boardslide or a lipslide', () => {
   assert.deepEqual(slideWith('left'), ['BS Boardslide']);
   assert.deepEqual(slideWith('right'), ['BS Lipslide']);
-  assert.deepEqual(slideWith('left', { brake: true }), ['BS Tailslide']);
-  assert.deepEqual(slideWith('left', { push: true }), ['BS Noseslide']);
+});
+
+test('beside the rail the end of the board that lands on it chooses the slide', () => {
+  const slideFrom = (z, key) => {
+    const script = popAt(-3, turnAcross(key));
+    const skater = skate((s) => {
+      if (s.mode === 'ride' && !s.result) s.position.z = z;
+      return script(s);
+    });
+    assert.ok(Math.abs(skater.position.z - z) < 0.35, 'stays on its own side of the rail');
+    return skater.result.tricks;
+  };
+  for (const distance of [0.25, 0.4, 0.6]) {
+    assert.deepEqual(slideFrom(distance, 'left'), ['BS Noseslide'], `${distance} m`);
+    assert.deepEqual(slideFrom(distance, 'right'), ['BS Tailslide'], `${distance} m`);
+    assert.deepEqual(slideFrom(-distance, 'right'), ['FS Noseslide'], `-${distance} m`);
+    assert.deepEqual(slideFrom(-distance, 'left'), ['FS Tailslide'], `-${distance} m`);
+  }
 });
 
 test('a slide forgives when the board was turned too little or too much', () => {
@@ -169,6 +185,13 @@ test('the grabbing hand reaches the board', () => {
 test('popping early without a slide key gives a 50-50 when lined up with the rail', () => {
   const skater = skate(linedUpWithRail(popAt(-3)));
   assert.match(skater.result.tricks[0] ?? '', /50-50/);
+});
+
+test('W and S tip a grind onto the nose or the tail', () => {
+  const grindWith = (keys) =>
+    skate(linedUpWithRail(popAt(-3, (s) => (isOnTheWayIn(s) ? keys : {})))).result.tricks;
+  assert.deepEqual(grindWith({ push: true }), ['BS Nosegrind']);
+  assert.deepEqual(grindWith({ brake: true }), ['BS 5-0']);
 });
 
 test('losing the balance on the rail is a bail', () => {

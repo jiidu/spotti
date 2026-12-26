@@ -71,6 +71,16 @@ const LAST_STEP_FORGIVENESS = 0.2;
 
 const RAIL_CATCH_HEIGHT = { below: 0.16, above: 0.03 };
 const RAIL_CATCH_WIDTH = 0.2;
+// A board across the rail reaches it from further away, with its nose or tail.
+const RAIL_CATCH_WIDTH_ACROSS = 0.42;
+// Where the middle of the board is when it slides on the nose or the tail, and how far off the
+// rail one has to be for that instead of a slide on the middle.
+const TIP_SLIDE_OFFSET = 0.3;
+const TIP_SLIDE_LIMIT = 0.17;
+// Turned this much, the board is on its way across the rail.
+const TURNING_ACROSS = 0.3;
+// Time to start turning the board before the rail draws it in.
+const RAIL_PULL_DELAY = 0.12;
 const RAIL_HIT_WIDTH = 0.12;
 const RAIL_PULL_RANGE = 0.7;
 const RAIL_PULL_LEAD = 3;
@@ -93,6 +103,7 @@ const BONUS_OUTRO_DURATION = 1.6;
 const BAIL_DURATION = 2.8;
 const FALL_DEPTH = 0.6;
 const TIP_GRIND_PITCH = 0.3;
+const TIP_SLIDE_PITCH = 0.1;
 
 const RIDE_HEIGHT = { ground: 0.11, grind: 0.05, slide: 0.02 };
 
@@ -121,6 +132,7 @@ export class Skater {
     this.spin = 0;
     this.spinRate = 0;
     this.slideTurn = 0;
+    this.slideOffset = 0;
     this.flip = null;
     this.isGrabbing = false;
 
@@ -366,16 +378,28 @@ export class Skater {
   }
 
   pullTowardsRail(dt) {
-    if (!this.isComingToRail()) return;
+    if (!this.isComingToRail() || this.airTime < RAIL_PULL_DELAY) return;
     const { x, y, z } = this.position;
-    const offset = RAIL.z - z;
+    const isTurning = Math.abs(Math.sin(this.spin)) > TURNING_ACROSS;
+    const offset = RAIL.z + (isTurning ? this.nearestSlideOffset() : 0) - z;
     const PULL_TIME = 0.15;
     const PULL_RATE = 14;
     const wanted = clamp(offset / PULL_TIME, -RAIL_PULL_SPEED, RAIL_PULL_SPEED);
     this.velocity.z = ease(this.velocity.z, wanted, PULL_RATE, dt);
 
-    const isOverRail = isAlongRail(x) && Math.abs(offset) < RAIL_CATCH_WIDTH;
+    const isOverRail = isAlongRail(x) && Math.abs(z - RAIL.z) < this.railCatchWidth;
     if (isOverRail && y > railHeight(x)) this.velocity.y -= RAIL_PULL_DOWN * dt;
+  }
+
+  /** The board slides on its middle or, when it comes down beside the rail, on one end. */
+  nearestSlideOffset() {
+    const offset = this.position.z - RAIL.z;
+    return Math.abs(offset) < TIP_SLIDE_LIMIT ? 0 : Math.sign(offset) * TIP_SLIDE_OFFSET;
+  }
+
+  get railCatchWidth() {
+    const isAcross = Math.abs(Math.sin(this.spin + this.slideTurn)) > Math.SQRT1_2;
+    return isAcross ? RAIL_CATCH_WIDTH_ACROSS : RAIL_CATCH_WIDTH;
   }
 
   hitsRail() {
@@ -456,7 +480,7 @@ export class Skater {
 
   canCatchRail() {
     const { x, y, z } = this.position;
-    if (!isAlongRail(x) || Math.abs(z - RAIL.z) > RAIL_CATCH_WIDTH) return false;
+    if (!isAlongRail(x) || Math.abs(z - RAIL.z) > this.railCatchWidth) return false;
     if (this.trick.grind && this.airTime < RAIL_REGRIND_DELAY) return false;
     const height = y - railHeight(x);
     const isFalling = this.velocity.y < this.velocity.x * RAIL_SLOPE;
@@ -490,7 +514,6 @@ export class Skater {
     this.balanceRate = (this.random() - 0.5) * ENTRY_TIP_RATE;
     this.speed = Math.max(MIN_GRIND_SPEED, this.velocity.x);
     this.velocity.set(this.speed, 0, 0);
-    this.position.z = RAIL.z;
     this.charge = 0;
     this.mode = 'grind';
     this.isGrabbing = false;
@@ -502,14 +525,17 @@ export class Skater {
     // Snap to the nearest quarter turn. An odd one leaves the board across the rail.
     const quarterTurns = Math.round((this.spin + this.slideTurn) / QUARTER_TURN);
     const slide = quarterTurns % 2;
+    this.slideOffset = slide === 0 ? 0 : this.nearestSlideOffset();
     this.trick.entry.spin = (quarterTurns - slide) * QUARTER_TURN;
     this.settleGrindTurn(slide * QUARTER_TURN);
     if (slide === 0) {
       if (input.push) return 'nosegrind';
       return input.brake ? 'fiveO' : 'fiftyFifty';
     }
-    if (input.push) return 'noseslide';
-    if (input.brake) return 'tailslide';
+    if (this.slideOffset !== 0) {
+      const noseSide = -Math.sin(quarterTurns * QUARTER_TURN);
+      return noseSide * this.slideOffset < 0 ? 'noseslide' : 'tailslide';
+    }
     // Turning towards the rail takes the nose over it, turning away takes the tail.
     return slide === this.railSide ? 'boardslide' : 'lipslide';
   }
@@ -532,6 +558,7 @@ export class Skater {
     this.speed = Math.max(MIN_GRIND_SPEED, this.speed + slopeAcceleration * dt);
     this.position.x += (this.speed / slopeLength) * dt;
     this.position.y = railHeight(this.position.x);
+    this.position.z = ease(this.position.z, RAIL.z + this.slideOffset, 20, dt);
     this.velocity.set(this.speed / slopeLength, (this.speed * RAIL_SLOPE) / slopeLength, 0);
     this.trick.grind.metres += this.speed * dt;
     this.heading = ease(this.heading, 0, 12, dt);
@@ -631,8 +658,13 @@ export class Skater {
   pitchTarget() {
     if (this.mode === 'grind') {
       const { type } = this.trick.grind;
-      if (type === 'fiveO' || type === 'tailslide') return TIP_GRIND_PITCH;
-      if (type === 'nosegrind' || type === 'noseslide') return -TIP_GRIND_PITCH;
+      const tipPitches = {
+        fiveO: TIP_GRIND_PITCH,
+        nosegrind: -TIP_GRIND_PITCH,
+        tailslide: TIP_SLIDE_PITCH,
+        noseslide: -TIP_SLIDE_PITCH,
+      };
+      if (tipPitches[type]) return tipPitches[type];
       return Math.atan(RAIL_SLOPE) * (this.isSliding ? 0 : 1);
     }
     const POP_PITCH_TIME = 0.13;

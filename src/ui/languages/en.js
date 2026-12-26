@@ -28,8 +28,8 @@ export const en = {
     flips: 'Kickflip, heelflip',
     shoves: 'Shove-it, 360 flip (combine them!)',
     grab: 'Hold in the air: grab',
-    slide: 'Turn across the rail: boardslide, lipslide',
-    tips: 'Coming onto the rail: nose, tail',
+    slide: 'Board across on the rail: boardslide, lipslide. Beside it: noseslide, tailslide',
+    tips: 'Hold while landing on the rail: nosegrind, 5-0',
     other: 'Replay, restart',
   },
   hud: {
