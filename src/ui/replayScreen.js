@@ -11,11 +11,11 @@ import {
 import { DIRECTOR, FREE_CAMERA, ReplayPlayer } from '../replay/player.js';
 import { canRecordVideo } from '../replay/video.js';
 import { byId, element, fillButtonGroup } from './dom.js';
-import { CAMERA_LABELS, clipTitle, formatPoints, formatSeconds, speedLabel } from './texts.js';
+import { clipTitle, formatPoints, formatSeconds, speedLabel, text } from './texts.js';
 
 const CAMERAS = [DIRECTOR, ...CAMERA_IDS, FREE_CAMERA];
 const SPEEDS = [DIRECTOR, ...PLAYBACK_RATES];
-const EVENT_LABELS = { pop: 'Poppi', grind: 'Kaiteelle', land: 'Alas', bail: 'Kaatuu' };
+const MARKED_EVENTS = ['pop', 'grind', 'land', 'bail'];
 
 export class ReplayScreen {
   /** `actions`: close(), save(clip), exportFile(clip), exportVideo(), changeCamera(). */
@@ -26,17 +26,21 @@ export class ReplayScreen {
     this.player = null;
     this.isLocked = false;
 
-    const cameras = CAMERAS.map((value) => ({ value, label: CAMERA_LABELS[value] }));
-    const speeds = SPEEDS.map((value) => ({ value, label: speedLabel(value) }));
-    this.markCamera = fillButtonGroup(byId('cameras'), cameras, (id) => this.chooseCamera(id));
-    this.markSpeed = fillButtonGroup(byId('speeds'), speeds, (speed) => this.chooseSpeed(speed));
-
+    this.showTexts();
     this.timeline.addEventListener('input', () => {
       this.player.isPlaying = false;
       this.player.seek(Number(this.timeline.value));
     });
     this.connectButtons();
     byId('replay-video').hidden = !canRecordVideo();
+  }
+
+  /** Builds the buttons that have texts in them; call again when the language changes. */
+  showTexts() {
+    const cameras = CAMERAS.map((value) => ({ value, label: text(`cameras.${value}`) }));
+    const speeds = SPEEDS.map((value) => ({ value, label: speedLabel(value) }));
+    this.markCamera = fillButtonGroup(byId('cameras'), cameras, (id) => this.chooseCamera(id));
+    this.markSpeed = fillButtonGroup(byId('speeds'), speeds, (speed) => this.chooseSpeed(speed));
   }
 
   connectButtons() {
@@ -76,8 +80,8 @@ export class ReplayScreen {
     this.player = null;
   }
 
-  setMessage(text) {
-    byId('replay-message').textContent = text;
+  setMessage(message) {
+    byId('replay-message').textContent = message;
   }
 
   /** While a video is recorded nothing may change what the picture shows. */
@@ -89,10 +93,10 @@ export class ReplayScreen {
   update() {
     const { player } = this;
     this.timeline.value = player.time;
-    byId('replay-play').textContent = player.isPlaying ? 'Tauko' : 'Toista';
+    byId('replay-play').textContent = text(player.isPlaying ? 'replay.pause' : 'replay.play');
     byId('replay-time').textContent =
       `${formatSeconds(player.time)} / ${formatSeconds(player.duration)} · ${speedLabel(player.rate)}`;
-    byId('replay-active-camera').textContent = CAMERA_LABELS[player.activeCamera];
+    byId('replay-active-camera').textContent = text(`cameras.${player.activeCamera}`);
   }
 
   chooseCamera(id) {
@@ -122,7 +126,7 @@ export class ReplayScreen {
 
   changeEdit(edit) {
     this.player.clip.edit = edit;
-    this.setMessage('Muutokset tallentuvat, kun painat Tallenna.');
+    this.setMessage(text('replay.edited'));
     this.drawMarkers();
   }
 
@@ -135,13 +139,13 @@ export class ReplayScreen {
       if (end !== undefined) marker.style.width = percent(end - time);
       return marker;
     };
-    const events = clip.events.filter(({ type }) => EVENT_LABELS[type]);
+    const events = clip.events.filter(({ type }) => MARKED_EVENTS.includes(type));
     byId('markers').replaceChildren(
       ...clip.edit.slowZones.map(({ start, end, rate }) =>
-        mark('slow', start, `Hidastus ${speedLabel(rate)}`, end),
+        mark('slow', start, text('replay.slowZone', { speed: speedLabel(rate) }), end),
       ),
-      ...clip.edit.cuts.map(({ time, camera }) => mark('cut', time, CAMERA_LABELS[camera])),
-      ...events.map(({ time, type }) => mark('event', time, EVENT_LABELS[type])),
+      ...clip.edit.cuts.map(({ time, camera }) => mark('cut', time, text(`cameras.${camera}`))),
+      ...events.map(({ time, type }) => mark('event', time, text(`events.${type}`))),
     );
   }
 

@@ -1,5 +1,5 @@
 // Everything the player can choose. The menu, the 3D models and the server all read this table.
-// `stats` are multipliers on the neutral skater; a part that is not listed changes nothing.
+// The names shown to the player are in src/ui/languages. `stats` are multipliers on the neutral skater; a part that is not listed changes nothing.
 
 const SKIN_COLORS = ['#f6d3b8', '#e5b08a', '#c68a5f', '#96603c', '#5f3b26'];
 const HAIR_COLORS = ['#2b2320', '#5b3b26', '#a8682f', '#e0c06a', '#c9c6c0', '#4f86a6'];
@@ -17,92 +17,67 @@ const CLOTH_COLORS = [
 ];
 const PART_COLORS = ['#f4f1ea', '#c9ccce', '#2b2d31', '#e2532f', '#f0b429', '#4b9b72', '#3a78c2'];
 
-const option = (id, label, stats = {}) => ({ id, label, stats });
+const option = (id, stats = {}) => ({ id, stats });
 
-const choice = (key, label, options) => ({ key, label, kind: 'choice', options });
-const color = (key, label, colors) => ({ key, label, kind: 'color', colors });
+const choice = (key, options) => ({ key, kind: 'choice', options });
+const color = (key, colors) => ({ key, kind: 'color', colors });
 
 export const SKATER_FIELDS = [
-  choice('stance', 'Asento', [option('regular', 'Regular'), option('goofy', 'Goofy')]),
-  color('skin', 'Iho', SKIN_COLORS),
-  choice('hair', 'Hiukset', [
-    option('short', 'Lyhyet'),
-    option('long', 'Pitkät'),
-    option('mohawk', 'Irokeesi'),
-    option('none', 'Kalju'),
-  ]),
-  color('hairColor', 'Hiusten väri', HAIR_COLORS),
-  choice('hat', 'Päähine', [
-    option('none', 'Ei mitään'),
-    option('beanie', 'Pipo'),
-    option('cap', 'Lippis'),
-    option('helmet', 'Kypärä'),
-  ]),
-  color('hatColor', 'Päähineen väri', CLOTH_COLORS),
-  choice('top', 'Yläosa', [
-    option('tshirt', 'T-paita'),
-    option('hoodie', 'Huppari'),
-    option('tank', 'Hihaton'),
-  ]),
-  color('topColor', 'Yläosan väri', CLOTH_COLORS),
-  choice('bottoms', 'Housut', [
-    option('baggy', 'Löysät'),
-    option('slim', 'Kapeat'),
-    option('shorts', 'Shortsit'),
-  ]),
-  color('bottomsColor', 'Housujen väri', CLOTH_COLORS),
-  color('shoesColor', 'Kengät', CLOTH_COLORS),
+  choice('stance', [option('regular'), option('goofy')]),
+  color('skin', SKIN_COLORS),
+  choice('hair', [option('short'), option('long'), option('mohawk'), option('none')]),
+  color('hairColor', HAIR_COLORS),
+  choice('hat', [option('none'), option('beanie'), option('cap'), option('helmet')]),
+  color('hatColor', CLOTH_COLORS),
+  choice('top', [option('tshirt'), option('hoodie'), option('tank')]),
+  color('topColor', CLOTH_COLORS),
+  choice('bottoms', [option('baggy'), option('slim'), option('shorts')]),
+  color('bottomsColor', CLOTH_COLORS),
+  color('shoesColor', CLOTH_COLORS),
 ];
 
 export const BOARD_FIELDS = [
-  choice('deck', 'Dekki', [
-    option('street', '8.0" Street'),
-    option('slim', '7.75" Tekninen', { flip: 1.12, landing: 0.88 }),
-    option('wide', '8.5" Leveä', { flip: 0.93, landing: 1.15 }),
-    option('oldschool', '9.5" Old school', { flip: 0.86, landing: 1.28, pop: 0.95 }),
+  choice('deck', [
+    option('street'),
+    option('slim', { flip: 1.12, landing: 0.88 }),
+    option('wide', { flip: 0.93, landing: 1.15 }),
+    option('oldschool', { flip: 0.86, landing: 1.28, pop: 0.95 }),
   ]),
-  choice('graphic', 'Kuva', [
-    option('sun', 'Aurinko'),
-    option('stripes', 'Raidat'),
-    option('checker', 'Ruudut'),
-    option('eye', 'Silmä'),
-    option('bolt', 'Salama'),
-    option('blank', 'Tyhjä'),
+  choice('graphic', [
+    option('sun'),
+    option('stripes'),
+    option('checker'),
+    option('eye'),
+    option('bolt'),
+    option('blank'),
   ]),
-  color('deckColor', 'Dekin väri', PART_COLORS),
-  color('graphicColor', 'Kuvan väri', PART_COLORS),
-  color('gripColor', 'Griptape', ['#26282b', '#6d7276', '#8c3b34', '#3d5a78']),
-  choice('trucks', 'Trukit', [
-    option('mid', 'Mid'),
-    option('low', 'Low', { flip: 1.06, pop: 0.97, balance: 1.08, steer: 0.92 }),
-    option('high', 'High', { pop: 1.05, steer: 1.15, balance: 0.92 }),
-    option('heavy', 'Raskaat', { balance: 1.3, pop: 0.95, flip: 0.96 }),
+  color('deckColor', PART_COLORS),
+  color('graphicColor', PART_COLORS),
+  color('gripColor', ['#26282b', '#6d7276', '#8c3b34', '#3d5a78']),
+  choice('trucks', [
+    option('mid'),
+    option('low', { flip: 1.06, pop: 0.97, balance: 1.08, steer: 0.92 }),
+    option('high', { pop: 1.05, steer: 1.15, balance: 0.92 }),
+    option('heavy', { balance: 1.3, pop: 0.95, flip: 0.96 }),
   ]),
-  color('trucksColor', 'Trukkien väri', PART_COLORS),
-  choice('wheels', 'Renkaat', [
-    option('53', '53 mm 99A'),
-    option('50', '50 mm 101A', { flip: 1.05, speed: 0.94 }),
-    option('56', '56 mm 97A', { speed: 1.06, flip: 0.97 }),
-    option('60', '60 mm 78A', { speed: 1.12, pop: 0.94, landing: 1.1 }),
+  color('trucksColor', PART_COLORS),
+  choice('wheels', [
+    option('53'),
+    option('50', { flip: 1.05, speed: 0.94 }),
+    option('56', { speed: 1.06, flip: 0.97 }),
+    option('60', { speed: 1.12, pop: 0.94, landing: 1.1 }),
   ]),
-  color('wheelsColor', 'Renkaiden väri', PART_COLORS),
+  color('wheelsColor', PART_COLORS),
 ];
 
-export const STAT_LABELS = {
-  pop: 'Poppi',
-  flip: 'Flippinopeus',
-  speed: 'Vauhti',
-  steer: 'Kääntyvyys',
-  balance: 'Tasapaino',
-  landing: 'Alastulo',
-};
+export const STATS = ['pop', 'flip', 'speed', 'steer', 'balance', 'landing'];
 
 const ALL_FIELDS = [...SKATER_FIELDS, ...BOARD_FIELDS];
 const HEX_COLOR = /^#[0-9a-f]{6}$/;
 export const MAX_NAME_LENGTH = 16;
 
 export const DEFAULT_LOOK = {
-  name: 'Skeittari',
+  name: 'Skater',
   stance: 'regular',
   skin: '#e5b08a',
   hair: 'short',
@@ -157,7 +132,7 @@ export function randomLook(name, random = Math.random) {
 
 /** Multiplies the stats of all chosen parts together. */
 export function statsFor(look) {
-  const stats = Object.fromEntries(Object.keys(STAT_LABELS).map((key) => [key, 1]));
+  const stats = Object.fromEntries(STATS.map((key) => [key, 1]));
   for (const field of ALL_FIELDS) {
     const chosen = field.options?.find((candidate) => candidate.id === look[field.key]);
     for (const [key, multiplier] of Object.entries(chosen?.stats ?? {})) stats[key] *= multiplier;

@@ -1,7 +1,7 @@
 // What is on the screen while skating.
 
 import { byId, element } from './dom.js';
-import { BAIL_REASONS, formatPoints, QUALITY_LABELS } from './texts.js';
+import { bailReason, formatPoints, text } from './texts.js';
 
 const RESULT_MS = 3200;
 const FEED_MS = 6000;
@@ -31,11 +31,11 @@ export class Hud {
 
   showResult(result) {
     const { landed, tricks, score, quality, reason, bonusReason } = result;
-    const title = landed ? tricks.join(' + ') : 'Kaaduit';
+    const title = landed ? tricks.join(' + ') : text('hud.bailed');
     const detail = landed
-      ? `${QUALITY_LABELS[quality]} · ${formatPoints(score)}`
-      : BAIL_REASONS[reason];
-    const bonus = bonusReason ? ` · Lisätemppu: ${BAIL_REASONS[bonusReason]}` : '';
+      ? `${text(`quality.${quality}`)} · ${formatPoints(score)}`
+      : bailReason(reason);
+    const bonus = bonusReason ? ` · ${text('hud.bonus', { reason: bailReason(bonusReason) })}` : '';
     this.result.replaceChildren(element('strong', {}, title), element('span', {}, detail + bonus));
     this.result.dataset.landed = landed;
     this.result.hidden = false;
@@ -54,7 +54,7 @@ export class Hud {
   setRoom(code, names) {
     byId('room').hidden = code === null;
     byId('room-code').textContent = code ?? '';
-    byId('room-players').textContent = names.length > 0 ? names.join(', ') : 'Ei muita vielä';
+    byId('room-players').textContent = names.length > 0 ? names.join(', ') : text('hud.nobodyElse');
   }
 
   addFeed(...content) {

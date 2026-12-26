@@ -2,7 +2,7 @@
 
 A 3D skateboarding game for the browser. Make your own skater and board, drop in at the top of the spot and try a trick down the stairs or on the handrail. Land it or bail; either way the next attempt starts from the top by itself. Skate alone or with up to eight friends on the same spot, and watch, edit and save replays of every attempt.
 
-The game's texts are in Finnish.
+The game is in English and Finnish; the language is chosen in the menu. The texts are in `src/ui/languages`.
 
 ## Running it
 

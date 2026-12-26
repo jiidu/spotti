@@ -16,7 +16,7 @@ import { byId, downloadFile, element } from './ui/dom.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
 import { ReplayScreen } from './ui/replayScreen.js';
-import { CONNECTION_ERRORS, formatPoints } from './ui/texts.js';
+import { currentLanguage, formatPoints, setLanguage, text, translatePage } from './ui/texts.js';
 import {
   applyView,
   CAMERAS,
@@ -30,6 +30,7 @@ import { SkaterModel } from './view/skaterModel.js';
 import { World } from './view/world.js';
 
 const LOOK_KEY = 'spotti.look';
+const LANGUAGE_KEY = 'spotti.language';
 const BEST_KEY = 'spotti.best';
 const ROOM_PARAMETER = 'spotti';
 const MAX_RECENT_CLIPS = 12;
@@ -46,6 +47,8 @@ function loadLook() {
 
 export class App {
   constructor() {
+    setLanguage(localStorage.getItem(LANGUAGE_KEY));
+    translatePage(document);
     this.world = new World(byId('view'));
     this.sound = new Sound();
     this.input = new SkateInput();
@@ -79,6 +82,7 @@ export class App {
       watch: (clip) => this.openReplay(clip),
       remove: (clip) => this.removeClip(clip),
       importFile: (file) => this.importFile(file),
+      changeLanguage: (id) => this.changeLanguage(id),
     });
     this.replay = new ReplayScreen({
       close: () => this.closeReplay(),
@@ -88,6 +92,7 @@ export class App {
       changeCamera: () => this.updateOrbit(),
     });
 
+    this.showMuteState();
     byId('mute').addEventListener('click', () => this.toggleMute());
     byId('room-copy').addEventListener('click', () => this.copyInvitation());
     window.addEventListener('keydown', (event) => this.handleKey(event));
@@ -178,17 +183,28 @@ export class App {
     this.session.setLook(look);
   }
 
+  changeLanguage(id) {
+    setLanguage(id);
+    localStorage.setItem(LANGUAGE_KEY, currentLanguage());
+    translatePage(document);
+    this.menu.showTexts();
+    this.replay.showTexts();
+    this.hud.setBest(this.best);
+    this.showRoom();
+    this.showMuteState();
+  }
+
   // --- Online -----------------------------------------------------------------------------------
 
   playOnline(wantedCode) {
     const code = wantedCode === null ? createRoomCode() : normalizeRoomCode(wantedCode);
     if (!code) {
-      this.menu.setMessage(CONNECTION_ERRORS.badRoom);
+      this.menu.setMessage(text('connection.badRoom'));
       return;
     }
     this.sound.start();
     this.leaveRoom();
-    this.menu.setMessage('Yhdistetään…');
+    this.menu.setMessage(text('connection.connecting'));
     this.connection = new Connection(code, this.look, {
       welcome: ({ room, players }) => {
         this.roomCode = room;
@@ -197,11 +213,11 @@ export class App {
       },
       joined: (player) => {
         this.remotePlayers.add(player);
-        this.hud.addFeed(`${player.look.name} tuli spotille`);
+        this.hud.addFeed(text('hud.joined', { name: player.look.name }));
         this.showRoom();
       },
       left: ({ id }) => {
-        this.hud.addFeed(`${this.remotePlayers.nameOf(id)} lähti`);
+        this.hud.addFeed(text('hud.left', { name: this.remotePlayers.nameOf(id) }));
         this.remotePlayers.remove(id);
         this.showRoom();
       },
@@ -211,7 +227,10 @@ export class App {
       },
       result: ({ id, landed, trick, score }) => {
         const name = element('b', {}, this.remotePlayers.nameOf(id));
-        this.hud.addFeed(name, landed ? ` ${trick} · ${formatPoints(score)}` : ' kaatui');
+        this.hud.addFeed(
+          name,
+          landed ? ` ${trick} · ${formatPoints(score)}` : ` ${text('hud.othersBail')}`,
+        );
       },
       pose: (id, data) => this.remotePlayers.receivePose(id, data),
       error: ({ reason }) => this.handleRefusal(reason),
@@ -221,14 +240,14 @@ export class App {
 
   handleRefusal(reason) {
     this.leaveRoom();
-    this.menu.setMessage(CONNECTION_ERRORS[reason]);
+    this.menu.setMessage(text(`connection.${reason}`));
   }
 
   handleDisconnect() {
     const wasInRoom = this.roomCode !== null;
     this.leaveRoom();
-    if (wasInRoom) this.hud.addFeed('Yhteys katkesi. Jatkat yksin.');
-    else this.menu.setMessage(CONNECTION_ERRORS.closed);
+    if (wasInRoom) this.hud.addFeed(text('connection.lost'));
+    else this.menu.setMessage(text('connection.closed'));
   }
 
   leaveRoom() {
@@ -248,9 +267,9 @@ export class App {
     link.search = new URLSearchParams({ [ROOM_PARAMETER]: this.roomCode }).toString();
     try {
       await navigator.clipboard.writeText(link.href);
-      this.hud.addFeed('Kutsulinkki kopioitu');
+      this.hud.addFeed(text('hud.invitationCopied'));
     } catch {
-      this.hud.addFeed(`Kutsulinkki: ${link.href}`); // No permission, so show it instead.
+      this.hud.addFeed(text('hud.invitation', { link: link.href })); // No permission, so show it instead.
     }
     document.activeElement?.blur();
   }
@@ -291,7 +310,7 @@ export class App {
       this.savedClips = await loadClips();
     } catch (error) {
       console.error('Saved replays could not be read', error);
-      this.menu.setMessage('Tallennettuja replayta ei voitu lukea.');
+      this.menu.setMessage(text('replay.readFailed'));
     }
     this.menu.showClips(this.recentClips, this.savedClips);
   }
@@ -299,16 +318,16 @@ export class App {
   async saveReplay(clip) {
     try {
       await saveClip(clip);
-      this.replay.setMessage('Tallennettu. Löydät sen valikon Replayt-välilehdeltä.');
+      this.replay.setMessage(text('replay.saved'));
     } catch (error) {
       console.error('The replay could not be saved', error);
-      this.replay.setMessage('Tallennus ei onnistunut. Lataa replay tiedostona.');
+      this.replay.setMessage(text('replay.saveFailed'));
     }
     await this.refreshSavedClips();
   }
 
   async removeClip(clip) {
-    if (!window.confirm('Poistetaanko tallennettu replay?')) return;
+    if (!window.confirm(text('menu.confirmDelete'))) return;
     await deleteClip(clip.id);
     await this.refreshSavedClips();
   }
@@ -323,7 +342,7 @@ export class App {
       this.openReplay(clipFromFile(await file.text()));
     } catch (error) {
       console.warn('Import failed', error);
-      this.menu.setMessage('Tiedosto ei ole kelvollinen replay.');
+      this.menu.setMessage(text('replay.badFile'));
     }
   }
 
@@ -334,7 +353,7 @@ export class App {
     this.replay.player.seek(0);
     this.replay.player.isPlaying = true;
     this.replay.setLocked(true);
-    this.replay.setMessage('Tallennetaan videota… Pidä välilehti näkyvissä. Esc peruu.');
+    this.replay.setMessage(text('replay.recording'));
     this.video = new VideoRecorder(this.world.renderer.domElement, this.sound.createTrack());
   }
 
@@ -344,7 +363,7 @@ export class App {
     const blob = await video.stop();
     downloadFile(blob, `spotti.${video.extension}`);
     this.replay.setLocked(false);
-    this.replay.setMessage('Video ladattu.');
+    this.replay.setMessage(text('replay.videoDone'));
   }
 
   cancelVideo() {
@@ -381,14 +400,18 @@ export class App {
     }
     if (this.video) {
       this.cancelVideo();
-      this.replay.setMessage('Videon tallennus peruttu.');
+      this.replay.setMessage(text('replay.videoCancelled'));
     } else this.closeReplay();
   }
 
   toggleMute() {
     this.sound.setMuted(!this.sound.isMuted);
-    byId('mute').textContent = this.sound.isMuted ? 'Äänet pois' : 'Äänet päällä';
+    this.showMuteState();
     byId('mute').blur();
+  }
+
+  showMuteState() {
+    byId('mute').textContent = text(this.sound.isMuted ? 'hud.soundOff' : 'hud.soundOn');
   }
 
   // --- Every frame ------------------------------------------------------------------------------

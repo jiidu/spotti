@@ -50,7 +50,7 @@ dd {
 }
 
 h1 {
-  margin: 0 0 14px;
+  margin: 0;
   font-size: 46px;
   font-weight: 900;
   line-height: 1;
@@ -64,12 +64,14 @@ h2 {
 }
 
 button,
+select,
 input {
   color: inherit;
   font: inherit;
 }
 
 button,
+select,
 input:not([type='range']) {
   min-height: 34px;
   padding: 5px 12px;
@@ -143,6 +145,13 @@ kbd {
 }
 
 /* Menu */
+
+.menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
 
 #menu {
   position: fixed;
