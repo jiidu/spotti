@@ -1,19 +1,6 @@
-import { Skater } from '../src/sim/skater.js';
+import { NO_INPUT, Skater } from '../src/sim/skater.js';
 
 export const STEP = 1 / 120;
-
-export const NO_INPUT = {
-  push: false,
-  brake: false,
-  left: false,
-  right: false,
-  crouch: false,
-  flipLeft: false,
-  flipRight: false,
-  flipUp: false,
-  flipDown: false,
-  grab: false,
-};
 
 /**
  * Skates one attempt. `script(skater)` returns the keys held at that moment. The random source is

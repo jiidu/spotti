@@ -51,9 +51,11 @@ export class Hud {
     byId('best').textContent = formatPoints(best);
   }
 
-  setRoom(code, names) {
-    byId('room').hidden = code === null;
-    byId('room-code').textContent = code ?? '';
+  /** `room` is null when alone. Without a code there is nothing to invite others with. */
+  setRoom(room, names) {
+    byId('room').hidden = room === null;
+    byId('room-code').textContent = room?.code ?? text('hud.withBots');
+    byId('room-copy').hidden = !room?.code;
     byId('room-players').textContent = names.length > 0 ? names.join(', ') : text('hud.nobodyElse');
   }
 

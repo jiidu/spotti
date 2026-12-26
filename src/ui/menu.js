@@ -17,7 +17,7 @@ const STAT_RANGE = { min: 0.75, max: 1.35 };
 
 export class Menu {
   /**
-   * `actions`: playAlone(), playOnline(code or null), changeLook(look), watch(clip),
+   * `actions`: playAlone(), playWithBots(), playOnline(code or null), changeLook(look), watch(clip),
    * remove(clip), importFile(file), changeLanguage(id).
    */
   constructor(look, actions) {
@@ -74,6 +74,7 @@ export class Menu {
       nameInput.value = this.look.name;
     });
     byId('play-alone').addEventListener('click', () => this.actions.playAlone());
+    byId('play-bots').addEventListener('click', () => this.actions.playWithBots());
     byId('create-room').addEventListener('click', () => this.actions.playOnline(null));
     byId('join-form').addEventListener('submit', (event) => {
       event.preventDefault();

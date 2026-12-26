@@ -29,6 +29,20 @@ import { nameTrick, scoreLine, scoreTrick } from './tricks.js';
 
 export const NEUTRAL_STATS = { pop: 1, flip: 1, steer: 1, speed: 1, balance: 1, landing: 1 };
 
+/** Every key the skater listens to, with none held. */
+export const NO_INPUT = {
+  push: false,
+  brake: false,
+  left: false,
+  right: false,
+  crouch: false,
+  flipLeft: false,
+  flipRight: false,
+  flipUp: false,
+  flipDown: false,
+  grab: false,
+};
+
 export const GRAVITY = 9.81;
 
 const PUSH_DURATION = 1;
@@ -118,7 +132,13 @@ const RIDE_HEIGHT = { ground: 0.11, grind: 0.05, slide: 0.02 };
 const newAir = (popped) => ({ popped, flips: [], spin: 0, grabTime: 0 });
 
 export class Skater {
-  constructor({ stance = 'regular', stats = NEUTRAL_STATS, random = Math.random } = {}) {
+  constructor({
+    stance = 'regular',
+    stats = NEUTRAL_STATS,
+    random = Math.random,
+    start = START_POSITION,
+  } = {}) {
+    this.start = start;
     this.stanceSign = stance === 'goofy' ? -1 : 1;
     this.stats = stats;
     this.random = random;
@@ -129,7 +149,7 @@ export class Skater {
   reset() {
     this.mode = 'ride';
     this.time = 0;
-    this.position = new Vector3(START_POSITION.x, SPOT.topHeight, START_POSITION.z);
+    this.position = new Vector3(this.start.x, SPOT.topHeight, this.start.z);
     this.velocity = new Vector3();
     this.speed = 0;
     this.heading = 0;

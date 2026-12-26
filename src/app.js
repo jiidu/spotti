@@ -3,6 +3,7 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sound } from './audio/sound.js';
 import { isTyping, SkateInput } from './input.js';
+import { BotRoom } from './net/botRoom.js';
 import { Connection } from './net/connection.js';
 import { RemotePlayers } from './net/remotePlayers.js';
 import { clipFromFile, clipToFile } from './replay/clip.js';
@@ -10,7 +11,7 @@ import { DIRECTOR, FREE_CAMERA, subjectOf } from './replay/player.js';
 import { deleteClip, loadClips, saveClip } from './replay/storage.js';
 import { VideoRecorder } from './replay/video.js';
 import { sanitizeLook } from './shared/gear.js';
-import { createRoomCode, normalizeRoomCode } from './shared/protocol.js';
+import { createResultMessage, createRoomCode, normalizeRoomCode } from './shared/protocol.js';
 import { Session } from './session.js';
 import { byId, downloadFile, element } from './ui/dom.js';
 import { Hud } from './ui/hud.js';
@@ -57,7 +58,8 @@ export class App {
     this.recentClips = [];
     this.savedClips = [];
     this.connection = null;
-    this.roomCode = null;
+    // The spot shared with others: { code }, where bots have no code to invite with.
+    this.room = null;
     this.video = null;
 
     this.skaterModel = new SkaterModel(this.look);
@@ -77,6 +79,7 @@ export class App {
     this.hud.setBest(this.best);
     this.menu = new Menu(this.look, {
       playAlone: () => this.playAlone(),
+      playWithBots: () => this.playWithBots(),
       playOnline: (code) => this.playOnline(code),
       changeLook: (look) => this.changeLook(look),
       watch: (clip) => this.openReplay(clip),
@@ -138,6 +141,12 @@ export class App {
     this.startSkating();
   }
 
+  playWithBots() {
+    this.leaveRoom();
+    this.connection = new BotRoom(this.createRoomHandlers());
+    this.connection.open();
+  }
+
   startSkating() {
     this.sound.start();
     this.session.restart();
@@ -162,12 +171,7 @@ export class App {
       localStorage.setItem(BEST_KEY, String(this.best));
       this.hud.setBest(this.best);
     }
-    this.connection?.send({
-      type: 'result',
-      landed: result.landed,
-      trick: result.tricks.join(' + '),
-      score: result.score,
-    });
+    this.connection?.send(createResultMessage(result));
   }
 
   handleClip(clip) {
@@ -205,9 +209,14 @@ export class App {
     this.sound.start();
     this.leaveRoom();
     this.menu.setMessage(text('connection.connecting'));
-    this.connection = new Connection(code, this.look, {
+    this.connection = new Connection(code, this.look, this.createRoomHandlers());
+  }
+
+  /** What to do with each message, whether it comes from the server or from the bots. */
+  createRoomHandlers() {
+    return {
       welcome: ({ room, players }) => {
-        this.roomCode = room;
+        this.room = { code: room };
         for (const player of players) this.remotePlayers.add(player);
         this.startSkating();
       },
@@ -235,7 +244,7 @@ export class App {
       pose: (id, data) => this.remotePlayers.receivePose(id, data),
       error: ({ reason }) => this.handleRefusal(reason),
       closed: () => this.handleDisconnect(),
-    });
+    };
   }
 
   handleRefusal(reason) {
@@ -244,7 +253,7 @@ export class App {
   }
 
   handleDisconnect() {
-    const wasInRoom = this.roomCode !== null;
+    const wasInRoom = this.room !== null;
     this.leaveRoom();
     if (wasInRoom) this.hud.addFeed(text('connection.lost'));
     else this.menu.setMessage(text('connection.closed'));
@@ -253,18 +262,18 @@ export class App {
   leaveRoom() {
     this.connection?.close();
     this.connection = null;
-    this.roomCode = null;
+    this.room = null;
     this.remotePlayers.clear();
     this.showRoom();
   }
 
   showRoom() {
-    this.hud.setRoom(this.roomCode, this.remotePlayers.names);
+    this.hud.setRoom(this.room, this.remotePlayers.names);
   }
 
   async copyInvitation() {
     const link = new URL(location.href);
-    link.search = new URLSearchParams({ [ROOM_PARAMETER]: this.roomCode }).toString();
+    link.search = new URLSearchParams({ [ROOM_PARAMETER]: this.room.code }).toString();
     try {
       await navigator.clipboard.writeText(link.href);
       this.hud.addFeed(text('hud.invitationCopied'));
