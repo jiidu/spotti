@@ -34,3 +34,11 @@ test('leaving the window lets go of every key', () => {
   send('blur');
   assert.equal(input.read().left, false);
 });
+
+test('either Shift grabs', () => {
+  for (const code of ['ShiftLeft', 'ShiftRight']) {
+    const { input, send } = createInput();
+    send('keydown', code);
+    assert.equal(input.read().grab, true);
+  }
+});

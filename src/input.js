@@ -11,7 +11,8 @@ const KEY_ACTIONS = {
   ArrowRight: 'flipRight',
   ArrowUp: 'flipUp',
   ArrowDown: 'flipDown',
-  KeyF: 'grab',
+  ShiftLeft: 'grab',
+  ShiftRight: 'grab',
 };
 
 export const isTyping = (event) =>
