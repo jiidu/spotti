@@ -23,10 +23,13 @@ export const NEUTRAL_STATS = { pop: 1, flip: 1, steer: 1, speed: 1, balance: 1, 
 
 export const GRAVITY = 9.81;
 
-const PUSH_DURATION = 0.7;
+const PUSH_DURATION = 1;
 // The part of a push where the foot is on the ground and gives speed.
-const PUSH_KICK = { start: 0.25, end: 0.6 };
-const PUSH_SPEED_GAIN = 2.3;
+const PUSH_KICK = { start: 0.3, end: 0.58 };
+const PUSH_SPEED_GAIN = 3.3;
+// At speed the skater cruises on the board until this share of the top speed is left. With less
+// than about 95 % the speed no longer carries over the last step without an ollie.
+const CRUISE_SPEED_SHARE = 0.97;
 const MAX_SPEED = 6.6;
 const ROLL_FRICTION = 0.22;
 const BRAKE_DECELERATION = 5;
@@ -118,6 +121,7 @@ export class Skater {
     this.crouch = 0;
     this.lean = 0;
     this.pitch = 0;
+    this.pushStance = 0;
     this.rideHeight = RIDE_HEIGHT.ground;
 
     this.isSteerLatched = false;
@@ -197,7 +201,8 @@ export class Skater {
   }
 
   stepPush(dt, input) {
-    const wantsPush = input.push && !input.crouch && this.speed < MAX_SPEED * this.stats.speed;
+    const cruiseSpeed = MAX_SPEED * this.stats.speed * CRUISE_SPEED_SHARE;
+    const wantsPush = input.push && !input.crouch && this.speed < cruiseSpeed;
     if (this.pushPhase === null && wantsPush) this.pushPhase = 0;
     if (input.crouch) this.pushPhase = null;
 
@@ -584,6 +589,8 @@ export class Skater {
   /** Positive lifts the end of the board that points in the skating direction. */
   pitchTarget() {
     if (this.mode === 'grind') {
+    // Slow enough that the body stays turned forward from one push to the next.
+    this.pushStance = ease(this.pushStance, Number(this.pushPhase !== null), 6, dt);
       const { type } = this.trick.grind;
       if (type === 'fiveO' || type === 'tailslide') return TIP_GRIND_PITCH;
       if (type === 'nosegrind' || type === 'noseslide') return -TIP_GRIND_PITCH;
