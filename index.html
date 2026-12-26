@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Spotti – 3D-skeittipeli selaimessa" />
+    <title>Spotti</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div class="vignette"></div>
+
+    <main id="menu" class="panel">
+      <h1>Spotti</h1>
+      <nav id="tabs" class="tabs" aria-label="Valikko"></nav>
+
+      <section data-page="play">
+        <label class="field">
+          <span>Nimi</span>
+          <input id="name" maxlength="16" autocomplete="off" spellcheck="false" />
+        </label>
+        <button id="play-alone" class="primary" type="button">Skeittaa yksin</button>
+
+        <h2>Kavereiden kanssa</h2>
+        <form id="join-form" class="row">
+          <input
+            id="room-input"
+            maxlength="12"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Spotin koodi"
+            aria-label="Spotin koodi"
+          />
+          <button type="submit">Liity</button>
+        </form>
+        <button id="create-room" type="button">Avaa oma spotti</button>
+
+        <h2>Ohjaimet</h2>
+        <dl class="keys">
+          <dt><kbd>W</kbd> <kbd>S</kbd></dt>
+          <dd>Potki, jarruta</dd>
+          <dt><kbd>A</kbd> <kbd>D</kbd></dt>
+          <dd>Käänny, pyöri ilmassa, tasapainota kaiteella</dd>
+          <dt><kbd>Väli</kbd></dt>
+          <dd>Pidä pohjassa ja päästä: ollie</dd>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt>
+          <dd>Kickflip, heelflip</dd>
+          <dt><kbd>↓</kbd> <kbd>↑</kbd></dt>
+          <dd>Shove-it, 360 flip (yhdistele!)</dd>
+          <dt><kbd>E</kbd> <kbd>Q</kbd></dt>
+          <dd>Pidä ilmassa: boardslide, lipslide</dd>
+          <dt><kbd>W</kbd> <kbd>S</kbd></dt>
+          <dd>Kaiteelle tullessa: nose, tail</dd>
+          <dt><kbd>V</kbd> <kbd>R</kbd></dt>
+          <dd>Replay, alusta</dd>
+        </dl>
+      </section>
+
+      <section data-page="skater" hidden>
+        <button id="randomize" type="button">Arvo tyyli</button>
+        <div id="skater-fields"></div>
+      </section>
+
+      <section data-page="board" hidden>
+        <ul id="stats" class="stats" aria-label="Laudan ominaisuudet"></ul>
+        <div id="board-fields"></div>
+      </section>
+
+      <section data-page="replays" hidden>
+        <h2>Viimeisimmät yritykset</h2>
+        <ul id="recent-clips" class="clips"></ul>
+        <h2>Tallennetut</h2>
+        <ul id="saved-clips" class="clips"></ul>
+        <button id="import" type="button">Avaa replay tiedostosta</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden />
+      </section>
+
+      <p id="menu-message" class="message" role="status"></p>
+    </main>
+
+    <div id="hud" hidden>
+      <div class="hud-corner">
+        <p>Paras <b id="best"></b></p>
+        <div id="room" hidden>
+          <p>
+            Spotti <b id="room-code"></b>
+            <button id="room-copy" type="button">Kopioi kutsu</button>
+          </p>
+          <p id="room-players"></p>
+        </div>
+      </div>
+      <ul id="feed" aria-live="polite"></ul>
+      <div id="result" role="status" hidden></div>
+      <div id="balance" hidden><i></i></div>
+      <div id="charge" hidden><i></i></div>
+      <p class="hud-keys"><kbd>V</kbd> replay <kbd>R</kbd> alusta <kbd>Esc</kbd> valikko</p>
+    </div>
+
+    <div id="replay" hidden>
+      <header class="replay-header">
+        <div>
+          <strong id="replay-title"></strong>
+          <span id="replay-info"></span>
+        </div>
+        <span id="replay-active-camera"></span>
+      </header>
+      <div id="replay-panel" class="replay-panel panel">
+        <p id="replay-message" class="message" role="status"></p>
+        <div id="replay-controls">
+          <div class="timeline">
+            <div id="markers"></div>
+            <input id="timeline" type="range" min="0" step="0.001" aria-label="Aikajana" />
+          </div>
+          <div class="row">
+            <button id="replay-back" type="button" aria-label="Kuva taaksepäin">◂</button>
+            <button id="replay-play" class="primary" type="button">Tauko</button>
+            <button id="replay-forward" type="button" aria-label="Kuva eteenpäin">▸</button>
+            <span id="replay-time"></span>
+            <span class="spacer"></span>
+            <button id="replay-save" type="button">Tallenna</button>
+            <button id="replay-file" type="button">Lataa tiedosto</button>
+            <button id="replay-video" type="button">Lataa video</button>
+            <button id="replay-close" type="button">Sulje</button>
+          </div>
+          <div class="row">
+            <span class="label">Kamera</span>
+            <div id="cameras" class="choices" role="group" aria-label="Kamera"></div>
+            <button id="replay-cut" type="button">Leikkaa tähän</button>
+          </div>
+          <div class="row">
+            <span class="label">Nopeus</span>
+            <div id="speeds" class="choices" role="group" aria-label="Nopeus"></div>
+            <button id="replay-slow" type="button">Hidasta tästä</button>
+            <span class="spacer"></span>
+            <button id="replay-clear" type="button">Tyhjennä leikkaus</button>
+            <button id="replay-default" type="button">Palauta oletus</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button id="mute" type="button">Äänet päällä</button>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  clipDuration,
+  clipFromFile,
+  clipToFile,
+  FRAMES_PER_SECOND,
+  Recorder,
+  sampleClip,
+} from '../src/replay/clip.js';
+import { addCut, addSlowZone, cameraAt, rateAt } from '../src/replay/edit.js';
+import { createFrame } from '../src/shared/frame.js';
+import { DEFAULT_LOOK } from '../src/shared/gear.js';
+import { popAt, skate } from './helpers.js';
+
+function recordOllie(waitSeconds = 0) {
+  const recorder = new Recorder();
+  const skater = skate((s) => (s.time < waitSeconds ? {} : popAt(-1)(s)), {
+    onStep: (s) => recorder.capture(s),
+  });
+  return { clip: recorder.finish(skater, DEFAULT_LOOK), skater };
+}
+
+test('a clip ends where the skater ended', () => {
+  const { clip, skater } = recordOllie();
+  const frame = sampleClip(clip, clipDuration(clip), createFrame());
+  const oneFrameOfRolling = skater.speed / FRAMES_PER_SECOND + 0.01;
+  assert.ok(Math.abs(frame.boardPosition[0] - skater.pose.boardPosition.x) < oneFrameOfRolling);
+});
+
+test('standing around before the first push is left out and events stay in place', () => {
+  const { clip } = recordOllie(5);
+  const { clip: withoutWait } = recordOllie(0);
+  assert.ok(clipDuration(clip) < clipDuration(withoutWait) + 0.6);
+  const land = clip.events.find((event) => event.type === 'land').time;
+  assert.equal(sampleClip(clip, land + 0.05, createFrame()).surface, 'ground');
+  assert.equal(sampleClip(clip, land - 0.05, createFrame()).surface, 'air');
+});
+
+test('sampling between frames gives a point between them', () => {
+  const { clip } = recordOllie();
+  const x = (time) => sampleClip(clip, time, createFrame()).boardPosition[0];
+  const middle = 1.5 / FRAMES_PER_SECOND + 2;
+  assert.ok(x(middle - 0.02) < x(middle) && x(middle) < x(middle + 0.02));
+});
+
+test('the default edit slows the trick down and cuts between cameras', () => {
+  const { clip } = recordOllie();
+  const pop = clip.events.find((event) => event.type === 'pop').time;
+  assert.equal(rateAt(clip.edit, 0), 1);
+  assert.ok(rateAt(clip.edit, pop + 0.3) < 1);
+  assert.equal(cameraAt(clip.edit, 0), 'follow');
+  assert.notEqual(cameraAt(clip.edit, pop), 'follow');
+});
+
+test('a new cut or slow zone replaces the one at the same moment', () => {
+  const empty = { cuts: [{ time: 0, camera: 'follow' }], slowZones: [] };
+  const cut = addCut(addCut(empty, 1, 'side'), 1.01, 'drone');
+  assert.deepEqual(
+    cut.cuts.map(({ camera }) => camera),
+    ['follow', 'drone'],
+  );
+  const slow = addSlowZone(addSlowZone(empty, 1, 0.5, 10), 1.2, 0.1, 10);
+  assert.equal(slow.slowZones.length, 1);
+  assert.equal(slow.slowZones[0].rate, 0.1);
+});
+
+test('a clip survives being written to a file and read back', () => {
+  const { clip } = recordOllie();
+  const copy = clipFromFile(clipToFile(clip));
+  assert.deepEqual(copy.data, clip.data);
+  assert.deepEqual(copy.events, clip.events);
+  assert.deepEqual(copy.edit, clip.edit);
+  assert.equal(copy.title, clip.title);
+  assert.notEqual(copy.id, clip.id);
+});
+
+test('broken replay files are refused', () => {
+  const { clip } = recordOllie();
+  const file = JSON.parse(clipToFile(clip));
+  assert.throws(() => clipFromFile('not json'));
+  assert.throws(() => clipFromFile('{}'));
+  assert.throws(() => clipFromFile(JSON.stringify({ ...file, data: file.data.slice(0, 40) })));
+  assert.throws(() => clipFromFile(JSON.stringify({ ...file, version: 99 })));
+});
