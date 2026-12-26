@@ -141,7 +141,7 @@ export const fi = {
     hair: { short: 'Lyhyet', long: 'Pitkät', mohawk: 'Irokeesi', none: 'Kalju' },
     hat: { none: 'Ei mitään', beanie: 'Pipo', cap: 'Lippis', helmet: 'Kypärä' },
     top: { tshirt: 'T-paita', hoodie: 'Huppari', tank: 'Hihaton' },
-    bottoms: { baggy: 'Löysät', slim: 'Kapeat', shorts: 'Shortsit' },
+    bottoms: { extraBaggy: 'Superlöysät', baggy: 'Löysät', slim: 'Kapeat', shorts: 'Shortsit' },
     deck: {
       street: '8.0" Street',
       slim: '7.75" Tekninen',

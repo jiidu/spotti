@@ -31,7 +31,7 @@ export const SKATER_FIELDS = [
   color('hatColor', CLOTH_COLORS),
   choice('top', [option('tshirt'), option('hoodie'), option('tank')]),
   color('topColor', CLOTH_COLORS),
-  choice('bottoms', [option('baggy'), option('slim'), option('shorts')]),
+  choice('bottoms', [option('extraBaggy'), option('baggy'), option('slim'), option('shorts')]),
   color('bottomsColor', CLOTH_COLORS),
   color('shoesColor', CLOTH_COLORS),
 ];

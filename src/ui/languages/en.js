@@ -141,7 +141,7 @@ export const en = {
     hair: { short: 'Short', long: 'Long', mohawk: 'Mohawk', none: 'Bald' },
     hat: { none: 'None', beanie: 'Beanie', cap: 'Cap', helmet: 'Helmet' },
     top: { tshirt: 'T-shirt', hoodie: 'Hoodie', tank: 'Tank top' },
-    bottoms: { baggy: 'Baggy', slim: 'Slim', shorts: 'Shorts' },
+    bottoms: { extraBaggy: 'Extra baggy', baggy: 'Baggy', slim: 'Slim', shorts: 'Shorts' },
     deck: {
       street: '8.0" Street',
       slim: '7.75" Technical',

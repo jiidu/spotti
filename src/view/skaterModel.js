@@ -20,7 +20,13 @@ import { createBoardModel } from './boardModel.js';
 const UP = new Vector3(0, 1, 0);
 const ROUNDING_SEGMENTS = 3;
 
-const LEG_WIDTHS = { baggy: [0.17, 0.165], slim: [0.13, 0.1], shorts: [0.175, 0.09] };
+const LEG_WIDTHS = {
+  extraBaggy: [0.21, 0.235],
+  baggy: [0.17, 0.165],
+  slim: [0.13, 0.1],
+  shorts: [0.175, 0.09],
+};
+const PELVIS_WIDTHS = { extraBaggy: 0.37, baggy: 0.31, slim: 0.31, shorts: 0.31 };
 const ARM_WIDTHS = { hoodie: [0.125, 0.115], tshirt: [0.12, 0.075], tank: [0.085, 0.075] };
 const TORSO_SIZES = { hoodie: [0.42, 0.27], tshirt: [0.4, 0.23], tank: [0.36, 0.21] };
 const HEAD_SIZE = [0.215, 0.26, 0.23];
@@ -71,7 +77,7 @@ export class SkaterModel {
     this.addArms(look);
     this.addLegs(look);
     this.torso = this.createTorso(look);
-    this.pelvis = roundedBox(0.31, 0.2, 0.21, this.materials.bottoms);
+    this.pelvis = roundedBox(PELVIS_WIDTHS[look.bottoms], 0.2, 0.21, this.materials.bottoms);
     this.head = this.createHead(look);
     this.shoes = { L: this.createShoe(), R: this.createShoe() };
     this.object.add(this.board, this.torso, this.pelvis, this.head, this.shoes.L, this.shoes.R);
