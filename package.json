@@ -1,9 +1,15 @@
 {
   "name": "spotti",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "A 3D skateboarding game for the browser: one spot, online sessions and replays",
   "author": "JP Hakoluoto",
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/jiidu/spotti",
+  "repository": "github:jiidu/spotti",
+  "engines": {
+    "node": ">=22.12"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

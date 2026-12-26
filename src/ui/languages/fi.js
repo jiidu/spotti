@@ -3,6 +3,8 @@ export const fi = {
     label: 'Valikko',
     language: 'Kieli',
     author: 'Tekijä: JP Hakoluoto',
+    license: 'Vapaa ohjelmisto, ei takuuta.',
+    source: 'Lähdekoodi',
     name: 'Nimi',
     playAlone: 'Skeittaa yksin',
     withFriends: 'Kavereiden kanssa',

@@ -12,6 +12,8 @@ export default defineConfig({
     proxy: { [SOCKET_PATH]: { target: GAME_SERVER, ws: true } },
   },
   build: {
+    // The licences of the libraries in the bundle have to travel with it.
+    license: { fileName: 'third-party-licenses.md' },
     // Three.js alone is over the default warning limit.
     chunkSizeWarningLimit: 900,
   },

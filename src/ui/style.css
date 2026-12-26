@@ -167,6 +167,10 @@ kbd {
   font-size: 13px;
 }
 
+.menu-footer a {
+  color: inherit;
+}
+
 .tabs {
   display: flex;
   gap: 4px;

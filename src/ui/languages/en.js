@@ -3,6 +3,8 @@ export const en = {
     label: 'Menu',
     language: 'Language',
     author: 'Made by JP Hakoluoto',
+    license: 'Free software without any warranty.',
+    source: 'Source code',
     name: 'Name',
     playAlone: 'Skate alone',
     withFriends: 'With friends',
