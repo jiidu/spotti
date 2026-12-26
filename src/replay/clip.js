@@ -10,7 +10,7 @@ const MAX_FRAMES = MAX_CLIP_SECONDS * FRAMES_PER_SECOND;
 // How much standing around is kept before the first push.
 const LEAD_IN_FRAMES = 30;
 const FILE_VERSION = 1;
-const EVENT_TYPES = ['pop', 'catch', 'grind', 'land', 'bail'];
+const EVENT_TYPES = ['pop', 'catch', 'grind', 'clank', 'land', 'bail'];
 const MAX_TITLE_LENGTH = 120;
 const MAX_EVENTS = 200;
 

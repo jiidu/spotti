@@ -150,7 +150,8 @@ export class Skater {
   /** What the board touches; drives sounds in the game and in replays. */
   get surface() {
     if (this.mode === 'ride') return 'ground';
-    return this.mode === 'grind' ? 'rail' : 'air';
+    if (this.mode === 'grind') return this.isSliding ? 'rail' : 'truck';
+    return 'air';
   }
 
   step(dt, input) {
@@ -474,6 +475,7 @@ export class Skater {
     this.charge = 0;
     this.mode = 'grind';
     this.emit('grind');
+    if (!this.isSliding) this.emit('clank');
   }
 
   chooseGrind(input) {

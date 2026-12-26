@@ -8,7 +8,9 @@ const QUATERNION_SCALE = 32767;
 const SPEED_SCALE = 1000;
 const INT16_MAX = 32767;
 
-export const SURFACES = ['air', 'ground', 'rail'];
+// 'rail' is the wooden deck sliding on the rail and 'truck' the metal trucks grinding on it. Saved
+// replays store the index, so new ones go to the end.
+export const SURFACES = ['air', 'ground', 'rail', 'truck'];
 
 const JOINT_VALUES = JOINT_COUNT * 3;
 const BOARD_POSITION = JOINT_VALUES;
