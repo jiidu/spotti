@@ -6,6 +6,7 @@ export const fi = {
     author: 'Tekijä: JP Hakoluoto',
     license: 'Vapaa ohjelmisto, ei takuuta.',
     source: 'Lähdekoodi',
+    moreGames: 'Lisää pelejäni',
     name: 'Nimi',
     playAlone: 'Skeittaa yksin',
     playWithBots: 'Skeittaa bottien kanssa',

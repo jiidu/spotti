@@ -54,3 +54,9 @@ test('the menu tells the version and the author', async ({ page }) => {
   await expect(footer).toContainText(`Spotti ${packageInfo.version}`);
   await expect(footer).toContainText('JP Hakoluoto');
 });
+
+test('the menu links to the other games', async ({ page }) => {
+  await page.goto('/');
+  const link = page.getByRole('link', { name: 'More games by me' });
+  await expect(link).toHaveAttribute('href', 'https://jiidu.github.io/games/');
+});
