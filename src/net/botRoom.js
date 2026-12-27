@@ -13,22 +13,7 @@ const REACTION_SECONDS = 1 / 60;
 // Browsers slow the timers of a hidden page down. The bots then stand still instead of catching up.
 const MAX_TICK_SECONDS = 0.2;
 
-const NAMES = [
-  'Vilma',
-  'Teppo',
-  'Rolle',
-  'Kide',
-  'Juno',
-  'Tuisku',
-  'Otso',
-  'Loimu',
-  'pixel',
-  'nollie_nelli',
-  'Räkä',
-  'Sisko',
-  'kaide99',
-  'Moppe',
-];
+const NAMES = ['Tony', 'Andy', 'Rodney', 'Mike', 'Kareem', 'Bob', 'Bam', 'Chad'];
 
 // Where each bot waits for its turn. The player's own place is at x -14, z 0.9.
 const PLACES = [
