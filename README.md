@@ -8,7 +8,7 @@ More games by me: [jiidusoft](https://jiidu.github.io/games/).
 
 One spot floats in a pale void: a runway, ten stairs and a handrail. You drop in at the top, try a trick, and land it or bail. Either way you are back at the top a moment later for another go.
 
-![A noseslide down the handrail](docs/noseslide.jpg)
+![A kickflip off the top of the stairs](docs/kickflip.jpg)
 
 - **Tricks from skating, not from a menu.** Ollies, flips, spins and grabs combine freely, and a slide is a boardslide, lipslide, noseslide or tailslide by how and where the board lands on the rail.
 - **Your own skater and board.** Clothes, deck, graphic, trucks and wheels. The parts change how the board rides a little.
