@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { BOT_NAMES, dressBot } from '../src/net/botLooks.js';
 import { BotRoom } from '../src/net/botRoom.js';
 import { FRAME_LENGTH } from '../src/shared/frame.js';
+import { randomLook, sanitizeLook } from '../src/shared/gear.js';
 import { Bot } from '../src/sim/bot.js';
 import { skate } from './helpers.js';
 
@@ -86,4 +88,21 @@ test('a room of bots tells the same things as the server', () => {
   assert.ok(valuesOf('result').length > 20);
   assert.ok(valuesOf('result').some(([{ landed }]) => landed));
   assert.ok(valuesOf('result').some(([{ landed }]) => !landed));
+});
+
+test('a bot with a look of its own wears it on every visit, and the rest varies', () => {
+  const visits = Array.from({ length: 10 }, () => dressBot(randomLook('Rodney')));
+  for (const look of visits) {
+    assert.equal(look.top, 'tshirt');
+    assert.equal(look.topColor, '#f2c521');
+    assert.equal(look.hair, 'curly');
+  }
+  assert.ok(new Set(visits.map((look) => JSON.stringify(look))).size > 1);
+});
+
+test('every bot wears only gear that exists', () => {
+  for (const name of BOT_NAMES) {
+    const look = dressBot(randomLook(name));
+    assert.deepEqual(sanitizeLook(look), look);
+  }
 });
