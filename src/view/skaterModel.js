@@ -2,6 +2,7 @@
 
 import {
   CanvasTexture,
+  CatmullRomCurve3,
   CylinderGeometry,
   Group,
   Matrix4,
@@ -11,14 +12,15 @@ import {
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
+  TubeGeometry,
   Vector3,
 } from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { BODY, JOINT } from '../sim/joints.js';
 import { createBoardModel } from './boardModel.js';
+import { createHead } from './headModel.js';
+import { roundedBox } from './shapes.js';
 
 const UP = new Vector3(0, 1, 0);
-const ROUNDING_SEGMENTS = 3;
 
 const LEG_WIDTHS = {
   extraBaggy: [0.21, 0.235],
@@ -27,20 +29,19 @@ const LEG_WIDTHS = {
   shorts: [0.175, 0.09],
 };
 const PELVIS_WIDTHS = { extraBaggy: 0.37, baggy: 0.31, slim: 0.31, shorts: 0.31 };
-const ARM_WIDTHS = { hoodie: [0.125, 0.115], tshirt: [0.12, 0.075], tank: [0.085, 0.075] };
-const TORSO_SIZES = { hoodie: [0.42, 0.27], tshirt: [0.4, 0.23], tank: [0.36, 0.21] };
-const HEAD_SIZE = [0.215, 0.26, 0.23];
-
-function roundedBox(
-  width,
-  height,
-  depth,
-  material,
-  radius = Math.min(width, height, depth) * 0.35,
-) {
-  const geometry = new RoundedBoxGeometry(width, height, depth, ROUNDING_SEGMENTS, radius);
-  return new Mesh(geometry, material);
-}
+const ARM_WIDTHS = {
+  hoodie: [0.125, 0.115],
+  openShirt: [0.12, 0.088],
+  tshirt: [0.12, 0.075],
+  tank: [0.085, 0.075],
+};
+const TORSO_SIZES = {
+  hoodie: [0.42, 0.27],
+  openShirt: [0.4, 0.23],
+  tshirt: [0.4, 0.23],
+  tank: [0.36, 0.21],
+};
+const NECK_HEIGHT = BODY.spine / 2;
 
 const cloth = (color) => new MeshStandardMaterial({ color, roughness: 0.92 });
 
@@ -69,6 +70,10 @@ export class SkaterModel {
       bottoms: cloth(look.bottomsColor),
       shoes: cloth(look.shoesColor),
       sole: cloth('#f1eee6'),
+      undershirt: cloth('#f4f1ea'),
+      padding: cloth('#23262b'),
+      padCap: new MeshStandardMaterial({ color: '#4a4f55', roughness: 0.5 }),
+      gold: new MeshStandardMaterial({ color: '#e8b93c', roughness: 0.3, metalness: 0.4 }),
       hair: cloth(look.hairColor),
       hat: cloth(look.hatColor),
       eye: new MeshStandardMaterial({ color: '#2a2523', roughness: 0.4 }),
@@ -76,9 +81,11 @@ export class SkaterModel {
     this.limbs = [];
     this.addArms(look);
     this.addLegs(look);
+    this.pads = [];
+    if (look.extra === 'pads') this.addPads(look);
     this.torso = this.createTorso(look);
     this.pelvis = roundedBox(PELVIS_WIDTHS[look.bottoms], 0.2, 0.21, this.materials.bottoms);
-    this.head = this.createHead(look);
+    this.head = createHead(look, this.materials);
     this.shoes = { L: this.createShoe(), R: this.createShoe() };
     this.object.add(this.board, this.torso, this.pelvis, this.head, this.shoes.L, this.shoes.R);
     this.object.traverse((part) => {
@@ -97,7 +104,7 @@ export class SkaterModel {
     const { skin, top } = this.materials;
     const [upperWidth, lowerWidth] = ARM_WIDTHS[look.top];
     const upperMaterial = look.top === 'tank' ? skin : top;
-    const lowerMaterial = look.top === 'hoodie' ? top : skin;
+    const lowerMaterial = look.top === 'hoodie' || look.top === 'openShirt' ? top : skin;
     this.hands = [];
     for (const side of ['L', 'R']) {
       this.addLimb(`shoulder${side}`, `elbow${side}`, BODY.upperArm, upperWidth, upperMaterial);
@@ -118,79 +125,101 @@ export class SkaterModel {
     }
   }
 
+  addPads(look) {
+    const elbowWidth = Math.max(...ARM_WIDTHS[look.top]);
+    const kneeWidth = Math.max(...LEG_WIDTHS[look.bottoms]);
+    for (const side of ['L', 'R']) {
+      // Straight elbows point backwards and straight knees forwards.
+      this.addPad(`shoulder${side}`, `elbow${side}`, `hand${side}`, elbowWidth, -1);
+      this.addPad(`hip${side}`, `knee${side}`, `foot${side}`, kneeWidth, 1);
+    }
+  }
+
+  /** The pad's hard cap points along z. */
+  addPad(from, bend, to, limbWidth, straightDirection) {
+    const pad = new Group();
+    const width = limbWidth + 0.02;
+    const cap = roundedBox(width * 0.75, 0.11, 0.045, this.materials.padCap, 0.02);
+    cap.position.z = width / 2;
+    pad.add(roundedBox(width, 0.15, width, this.materials.padding), cap);
+    this.object.add(pad);
+    const joints = { from: JOINT[from], bend: JOINT[bend], to: JOINT[to] };
+    this.pads.push({ pad, ...joints, straightDirection });
+  }
+
   /** The torso's origin is halfway between the hips and the neck. */
   createTorso(look) {
     const torso = new Group();
     const [width, depth] = TORSO_SIZES[look.top];
-    torso.add(roundedBox(width, BODY.spine + 0.1, depth, this.materials.top, 0.09));
+    const isOpen = look.top === 'openShirt';
+    const bodyMaterial = isOpen ? this.materials.undershirt : this.materials.top;
+    torso.add(roundedBox(width, BODY.spine + 0.1, depth, bodyMaterial, 0.09));
     const neck = new Mesh(new CylinderGeometry(0.055, 0.06, 0.16, 12), this.materials.skin);
-    neck.position.y = BODY.spine / 2 + 0.08;
+    neck.position.y = NECK_HEIGHT + 0.08;
     torso.add(neck);
     if (look.top === 'hoodie') {
       const hood = roundedBox(0.27, 0.13, 0.14, this.materials.top, 0.06);
-      hood.position.set(0, BODY.spine / 2 + 0.02, -0.12);
+      hood.position.set(0, NECK_HEIGHT + 0.02, -0.12);
       const pocket = roundedBox(0.24, 0.13, 0.05, this.materials.top, 0.02);
       pocket.position.set(0, -0.13, depth / 2);
       torso.add(hood, pocket);
     }
+    if (isOpen) this.addOpenShirt(torso, width, depth);
+    if (look.extra === 'necklace') this.addNecklace(torso, depth);
+    if (look.extra === 'backpack') this.addBackpack(torso, depth);
     return torso;
   }
 
-  createHead(look) {
-    const head = new Group();
-    head.add(roundedBox(...HEAD_SIZE, this.materials.skin, 0.09));
+  /** A shirt around the undershirt: a back, and two fronts with a gap between them. */
+  addOpenShirt(torso, width, depth) {
+    const { top } = this.materials;
+    const HEIGHT = BODY.spine + 0.14;
+    const back = roundedBox(width + 0.03, HEIGHT, depth * 0.75, top, 0.08);
+    back.position.set(0, -0.015, -depth * 0.17);
+    torso.add(back);
     for (const side of [1, -1]) {
-      const eye = new Mesh(new SphereGeometry(0.016, 10, 8), this.materials.eye);
-      eye.position.set(side * 0.05, 0.015, HEAD_SIZE[2] / 2 - 0.004);
-      head.add(eye);
+      const front = roundedBox(0.15, HEIGHT, 0.14, top, 0.055);
+      front.position.set(side * 0.14, -0.015, depth / 2 - 0.05);
+      const collar = roundedBox(0.045, 0.1, 0.13, top, 0.016);
+      collar.position.set(side * 0.08, NECK_HEIGHT + 0.055, 0.035);
+      collar.rotation.z = side * 0.5;
+      torso.add(front, collar);
     }
-    const nose = roundedBox(0.032, 0.045, 0.04, this.materials.skin, 0.014);
-    nose.position.set(0, -0.022, HEAD_SIZE[2] / 2 + 0.006);
-    head.add(nose);
-    this.addHair(head, look);
-    this.addHat(head, look);
-    return head;
   }
 
-  addHair(head, look) {
-    if (look.hair === 'none') return;
-    const { hair } = this.materials;
-    const isCovered = look.hat !== 'none';
-    if (look.hair === 'mohawk') {
-      if (isCovered) return;
-      const crest = roundedBox(0.045, 0.13, 0.27, hair, 0.02);
-      crest.position.set(0, 0.15, -0.02);
-      head.add(crest);
-      return;
+  addBackpack(torso, depth) {
+    const { padding } = this.materials;
+    const bag = roundedBox(0.31, 0.4, 0.16, padding, 0.06);
+    bag.position.set(0, 0.01, -depth / 2 - 0.07);
+    const pocket = roundedBox(0.23, 0.17, 0.06, padding, 0.025);
+    pocket.position.set(0, -0.08, -depth / 2 - 0.155);
+    torso.add(bag, pocket);
+    for (const side of [1, -1]) {
+      // A strap goes around the shoulder, so it is a little deeper and higher than the torso.
+      const strap = roundedBox(0.045, 0.42, depth + 0.03, padding, 0.02);
+      strap.position.set(side * 0.115, NECK_HEIGHT - 0.145, 0);
+      torso.add(strap);
     }
-    const back = look.hair === 'long' ? 0.3 : 0.16;
-    const backHair = roundedBox(0.235, back, 0.09, hair, 0.04);
-    backHair.position.set(0, 0.09 - back / 2, -0.09);
-    head.add(backHair);
-    if (isCovered) return;
-    const crown = roundedBox(0.235, 0.1, 0.25, hair, 0.048);
-    crown.position.set(0, 0.105, -0.006);
-    head.add(crown);
   }
 
-  addHat(head, look) {
-    if (look.hat === 'none') return;
-    const { hat } = this.materials;
-    const radius = look.hat === 'helmet' ? 0.158 : 0.137;
-    const dome = new Mesh(new SphereGeometry(radius, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), hat);
-    dome.position.y = 0.05;
-    dome.scale.y = look.hat === 'beanie' ? 1.05 : 0.88;
-    head.add(dome);
-    if (look.hat === 'beanie') {
-      const fold = new Mesh(new CylinderGeometry(radius + 0.007, radius + 0.007, 0.05, 22), hat);
-      fold.position.y = 0.065;
-      head.add(fold);
-    }
-    if (look.hat === 'cap') {
-      const brim = roundedBox(0.2, 0.014, 0.15, hat, 0.006);
-      brim.position.set(0, 0.062, 0.17);
-      head.add(brim);
-    }
+  addNecklace(torso, depth) {
+    const { gold } = this.materials;
+    // One half of the chain from the back of the neck over the collarbone to the chest, following
+    // the rounded surface of the torso.
+    const half = [
+      [0.075, NECK_HEIGHT + 0.065, -0.02],
+      [0.092, NECK_HEIGHT + 0.053, depth / 2 - 0.065],
+      [0.075, NECK_HEIGHT + 0.015, depth / 2 - 0.007],
+      [0.045, NECK_HEIGHT - 0.045, depth / 2 + 0.006],
+    ].map((point) => new Vector3(...point));
+    const otherHalf = half.map(({ x, y, z }) => new Vector3(-x, y, z)).reverse();
+    const nape = new Vector3(0, NECK_HEIGHT + 0.07, -0.07);
+    const bottom = new Vector3(0, NECK_HEIGHT - 0.08, depth / 2 + 0.006);
+    const path = new CatmullRomCurve3([nape, ...half, bottom, ...otherHalf], true);
+    const chain = new Mesh(new TubeGeometry(path, 48, 0.008, 8, true), gold);
+    const pendant = new Mesh(new SphereGeometry(0.022, 12, 10), gold);
+    pendant.position.set(0, NECK_HEIGHT - 0.1, depth / 2 + 0.006);
+    torso.add(chain, pendant);
   }
 
   /** The shoe's origin is the ankle, and the toes point along z. */
@@ -231,11 +260,25 @@ export class SkaterModel {
       orient(mesh, start.sub(end), chest);
     }
     for (const { mesh, joint: index } of this.hands) mesh.position.copy(joint(index));
+    this.placePads(joint, chest);
     this.placeShoes(joint, hipFront);
 
     this.board.position.fromArray(frame.boardPosition);
     this.board.quaternion.fromArray(frame.boardQuaternion);
     this.placeNameTag(head);
+  }
+
+  placePads(joint, chest) {
+    // Metres. Only a nearly straight limb, whose bend has no clear direction, follows the chest.
+    const CHEST_INFLUENCE = 0.02;
+    for (const { pad, from, bend, to, straightDirection } of this.pads) {
+      const [start, middle, end] = [joint(from), joint(bend), joint(to)];
+      const outward = middle.clone().addScaledVector(start, -0.5).addScaledVector(end, -0.5);
+      const chestDirection = chest.clone().normalize();
+      outward.addScaledVector(chestDirection, straightDirection * CHEST_INFLUENCE);
+      pad.position.copy(middle);
+      orient(pad, start.sub(end), outward);
+    }
   }
 
   placeShoes(joint, hipFront) {

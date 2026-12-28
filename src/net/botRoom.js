@@ -6,14 +6,13 @@ import { randomLook } from '../shared/gear.js';
 import { createResultMessage, POSES_PER_SECOND } from '../shared/protocol.js';
 import { Session } from '../session.js';
 import { Bot } from '../sim/bot.js';
+import { BOT_NAMES, dressBot } from './botLooks.js';
 
 const TICK_SECONDS = 1 / POSES_PER_SECOND;
 // How often a bot looks at what is going on and changes the keys it holds.
 const REACTION_SECONDS = 1 / 60;
 // Browsers slow the timers of a hidden page down. The bots then stand still instead of catching up.
 const MAX_TICK_SECONDS = 0.2;
-
-const NAMES = ['Tony', 'Andy', 'Rodney', 'Mike', 'Kareem', 'Bob', 'Bam', 'Chad'];
 
 // Where each bot waits for its turn. The player's own place is at x -14, z 0.9.
 const PLACES = [
@@ -105,9 +104,11 @@ export class BotRoom {
   createBot() {
     const present = [...this.bots.values()];
     const id = ++this.lastId;
-    const name = this.pick(NAMES.filter((name) => present.every(({ look }) => look.name !== name)));
+    const name = this.pick(
+      BOT_NAMES.filter((name) => present.every(({ look }) => look.name !== name)),
+    );
     const place = PLACES.find((candidate) => present.every((bot) => bot.place !== candidate));
-    const look = randomLook(name, this.random);
+    const look = dressBot(randomLook(name, this.random));
     const brain = new Bot({
       skill: this.randomBetween(SKILL),
       lane: place.z,
