@@ -30,17 +30,23 @@ const LEG_WIDTHS = {
 };
 const PELVIS_WIDTHS = { extraBaggy: 0.37, baggy: 0.31, slim: 0.31, shorts: 0.31 };
 const ARM_WIDTHS = {
+  sweatshirt: [0.125, 0.115],
   hoodie: [0.125, 0.115],
   openShirt: [0.12, 0.088],
   tshirt: [0.12, 0.075],
   tank: [0.085, 0.075],
 };
 const TORSO_SIZES = {
+  sweatshirt: [0.42, 0.25],
   hoodie: [0.42, 0.27],
   openShirt: [0.4, 0.23],
   tshirt: [0.4, 0.23],
   tank: [0.36, 0.21],
 };
+const LONG_SLEEVED_TOPS = ['sweatshirt', 'hoodie', 'openShirt'];
+const SOCK_COLORS = { white: '#f4f1ea', black: '#23262b' };
+// How far a limb goes past its joints, as a share of its width, so that no gap opens at a bend.
+const LIMB_OVERLAP = 0.3;
 const NECK_HEIGHT = BODY.spine / 2;
 
 const cloth = (color) => new MeshStandardMaterial({ color, roughness: 0.92 });
@@ -70,7 +76,6 @@ export class SkaterModel {
       bottoms: cloth(look.bottomsColor),
       shoes: cloth(look.shoesColor),
       sole: cloth('#f1eee6'),
-      undershirt: cloth('#f4f1ea'),
       padding: cloth('#23262b'),
       padCap: new MeshStandardMaterial({ color: '#4a4f55', roughness: 0.5 }),
       gold: new MeshStandardMaterial({ color: '#e8b93c', roughness: 0.3, metalness: 0.4 }),
@@ -93,9 +98,10 @@ export class SkaterModel {
     });
   }
 
-  addLimb(from, to, length, width, material) {
-    const OVERLAP = 0.6;
-    const mesh = roundedBox(width, length + width * OVERLAP, width, material);
+  /** `cut` is how much is left out from the lower end. */
+  addLimb(from, to, length, width, material, cut = 0) {
+    const mesh = roundedBox(width, length + 2 * width * LIMB_OVERLAP - cut, width, material);
+    mesh.geometry.translate(0, cut / 2, 0);
     this.object.add(mesh);
     this.limbs.push({ mesh, from: JOINT[from], to: JOINT[to] });
   }
@@ -104,7 +110,7 @@ export class SkaterModel {
     const { skin, top } = this.materials;
     const [upperWidth, lowerWidth] = ARM_WIDTHS[look.top];
     const upperMaterial = look.top === 'tank' ? skin : top;
-    const lowerMaterial = look.top === 'hoodie' || look.top === 'openShirt' ? top : skin;
+    const lowerMaterial = LONG_SLEEVED_TOPS.includes(look.top) ? top : skin;
     this.hands = [];
     for (const side of ['L', 'R']) {
       this.addLimb(`shoulder${side}`, `elbow${side}`, BODY.upperArm, upperWidth, upperMaterial);
@@ -118,11 +124,28 @@ export class SkaterModel {
   addLegs(look) {
     const { skin, bottoms } = this.materials;
     const [upperWidth, lowerWidth] = LEG_WIDTHS[look.bottoms];
-    const lowerMaterial = look.bottoms === 'shorts' ? skin : bottoms;
+    const isShort = look.bottoms === 'shorts';
+    const lowerMaterial = isShort ? skin : bottoms;
+    // Long trousers end above the ankle when there are socks to be seen.
+    const HEM_HEIGHT = 0.075;
+    const hasSocks = look.socks !== 'none';
+    const cut = hasSocks && !isShort ? HEM_HEIGHT + lowerWidth * LIMB_OVERLAP : 0;
     for (const side of ['L', 'R']) {
       this.addLimb(`hip${side}`, `knee${side}`, BODY.thigh, upperWidth, bottoms);
-      this.addLimb(`knee${side}`, `foot${side}`, BODY.shin, lowerWidth, lowerMaterial);
+      this.addLimb(`knee${side}`, `foot${side}`, BODY.shin, lowerWidth, lowerMaterial, cut);
+      if (hasSocks) this.addSock(side, cloth(SOCK_COLORS[look.socks]));
     }
+  }
+
+  addSock(side, material) {
+    // Wider than a bare shin but narrower than the slimmest trousers.
+    const WIDTH = 0.096;
+    const HEIGHT = 0.19;
+    const cut = BODY.shin + WIDTH * LIMB_OVERLAP - HEIGHT;
+    const sock = roundedBox(WIDTH, HEIGHT + WIDTH * LIMB_OVERLAP, WIDTH, material);
+    sock.geometry.translate(0, -cut / 2, 0);
+    this.object.add(sock);
+    this.limbs.push({ mesh: sock, from: JOINT[`knee${side}`], to: JOINT[`foot${side}`] });
   }
 
   addPads(look) {
@@ -152,7 +175,7 @@ export class SkaterModel {
     const torso = new Group();
     const [width, depth] = TORSO_SIZES[look.top];
     const isOpen = look.top === 'openShirt';
-    const bodyMaterial = isOpen ? this.materials.undershirt : this.materials.top;
+    const bodyMaterial = isOpen ? this.materials.skin : this.materials.top;
     torso.add(roundedBox(width, BODY.spine + 0.1, depth, bodyMaterial, 0.09));
     const neck = new Mesh(new CylinderGeometry(0.055, 0.06, 0.16, 12), this.materials.skin);
     neck.position.y = NECK_HEIGHT + 0.08;
@@ -170,7 +193,7 @@ export class SkaterModel {
     return torso;
   }
 
-  /** A shirt around the undershirt: a back, and two fronts with a gap between them. */
+  /** An unbuttoned shirt on bare skin: a back, and two fronts with a gap between them. */
   addOpenShirt(torso, width, depth) {
     const { top } = this.materials;
     const HEIGHT = BODY.spine + 0.14;

@@ -27,6 +27,8 @@ const BOB = {
   topColor: WHITE,
   bottoms: 'shorts',
   bottomsColor: BROWN,
+  shoesColor: GREY,
+  socks: 'none',
   extra: 'pads',
 };
 
@@ -37,6 +39,7 @@ const FIXED_LOOKS = {
     topColor: BLUE,
     bottoms: 'baggy',
     bottomsColor: KHAKI,
+    shoesColor: WHITE,
   },
   Andy: {
     skin: FAIR_SKIN,
@@ -49,6 +52,7 @@ const FIXED_LOOKS = {
     bottoms: 'shorts',
     bottomsColor: GREY,
     shoesColor: WHITE,
+    socks: 'none',
     extra: 'none',
   },
   Rodney: {
@@ -60,12 +64,26 @@ const FIXED_LOOKS = {
     topColor: YELLOW,
     bottoms: 'baggy',
     bottomsColor: GREY,
+    shoesColor: BROWN,
+    socks: 'none',
     extra: 'none',
   },
-  Mike: {},
+  Mike: {
+    skin: FAIR_SKIN,
+    hair: 'none',
+    hat: 'cap',
+    hatColor: BLACK,
+    top: 'sweatshirt',
+    topColor: BLACK,
+    bottoms: 'baggy',
+    bottomsColor: BROWN,
+    shoesColor: BLACK,
+    socks: 'white',
+    extra: 'none',
+  },
   Kareem: {
     skin: DARK_SKIN,
-    hair: 'short',
+    hair: 'dreadlocks',
     hairColor: BLACK_HAIR,
     hat: 'none',
     top: 'tshirt',
@@ -73,6 +91,7 @@ const FIXED_LOOKS = {
     bottoms: 'baggy',
     bottomsColor: GREEN,
     shoesColor: WHITE,
+    socks: 'none',
     extra: 'necklace',
   },
   Bob: BOB,
@@ -86,6 +105,7 @@ const FIXED_LOOKS = {
     bottoms: 'slim',
     bottomsColor: GREY,
     shoesColor: BLACK,
+    socks: 'none',
     extra: 'none',
   },
   Chad: {
@@ -99,6 +119,7 @@ const FIXED_LOOKS = {
     bottoms: 'extraBaggy',
     bottomsColor: BLUE,
     shoesColor: WHITE,
+    socks: 'none',
     extra: 'backpack',
   },
 };

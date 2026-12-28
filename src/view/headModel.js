@@ -1,7 +1,15 @@
 // The skater's head with its hair and headwear. The origin is the middle of the head, and the face
 // looks along z.
 
-import { CylinderGeometry, Group, Mesh, SphereGeometry } from 'three';
+import {
+  CatmullRomCurve3,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  SphereGeometry,
+  TubeGeometry,
+  Vector3,
+} from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { roundedBox } from './shapes.js';
 
@@ -51,6 +59,7 @@ const HAIR_STYLES = {
   long: (head, hair, isCovered) => addStraightHair(head, hair, isCovered, 0.3),
   extraLong: addExtraLongHair,
   curly: addCurls,
+  dreadlocks: addDreadlocks,
   mohawk: addMohawk,
 };
 
@@ -117,9 +126,37 @@ function addCurls(head, hair, isCovered) {
       );
     });
   });
-  // One mesh for all curls: dozens of separate ones would be slow to draw.
-  head.add(new Mesh(mergeGeometries(curls), hair));
-  for (const curl of curls) curl.dispose();
+  addMerged(head, curls, hair);
+}
+
+function addDreadlocks(head, hair, isCovered) {
+  const COUNT = 20;
+  const THICKNESS = 0.017;
+  // The angle on both sides of the nose where the locks are short enough to show the face.
+  const FACE_ANGLE = 0.95;
+  // Short hair below the locks hides the scalp between them.
+  addStraightHair(head, hair, isCovered, 0.16);
+  const locks = Array.from({ length: COUNT }, (_, index) => {
+    const angle = ((index + 0.5) / COUNT) * 2 * Math.PI;
+    const isOverFace = Math.min(angle, 2 * Math.PI - angle) < FACE_ANGLE;
+    if (isOverFace && isCovered) return [];
+    // Uneven lengths look more natural.
+    const end = isOverFace ? 0.06 : -0.15 - (index % 3) * 0.025;
+    const pointAt = (distance, y) =>
+      new Vector3(Math.sin(angle) * distance, y, Math.cos(angle) * distance);
+    const overCrown = isCovered ? [] : [pointAt(0.025, 0.16), pointAt(0.09, 0.153)];
+    const hanging = [pointAt(0.132, DOME_HEIGHT + 0.045), pointAt(0.142, end)];
+    const path = new CatmullRomCurve3([...overCrown, ...hanging]);
+    const tip = new SphereGeometry(THICKNESS, 8, 6).translate(...hanging.at(-1));
+    return [new TubeGeometry(path, 12, THICKNESS, 8), tip];
+  });
+  addMerged(head, locks.flat(), hair);
+}
+
+/** Adds many shapes as one mesh, because dozens of separate ones would be slow to draw. */
+function addMerged(head, geometries, material) {
+  head.add(new Mesh(mergeGeometries(geometries), material));
+  for (const geometry of geometries) geometry.dispose();
 }
 
 function addMohawk(head, hair, isCovered) {
