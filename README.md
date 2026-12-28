@@ -90,6 +90,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development and tests. The tests run 
 
 The version is in `package.json` and is shown at the bottom of the menu. It goes up with every change that players can notice.
 
+## Contributing
+
+Ideas, code and media are all welcome! I make my projects in the hope that others will enjoy them and find them useful too, so feel free to join in. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
 ## License
 
 Spotti is open source: Copyright (C) 2026 JP Hakoluoto, released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE) for the license text and [ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt) for the additional terms.
