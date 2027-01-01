@@ -1,6 +1,6 @@
 # Spotti
 
-**Spotti is a free, open source 3D skateboarding game for the browser**, made by JP Hakoluoto.
+**Spotti is a free, open source 3D skateboarding game for the browser**.
 
 **Play: https://jiidu.github.io/spotti/**
 
@@ -96,7 +96,7 @@ Ideas, code and media are all welcome! I make my projects in the hope that other
 
 ## License
 
-Spotti is open source: Copyright (C) 2026 JP Hakoluoto, released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE) for the license text and [ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt) for the additional terms.
+Spotti is open source: Copyright (C) 2026 [JP Hakoluoto](https://github.com/jiidu), released under the GNU General Public License version 3 (GPL-3.0-only), with additional terms under section 7 of the license. See [LICENSE](LICENSE) for the license text and [ADDITIONAL-TERMS.txt](ADDITIONAL-TERMS.txt) for the additional terms.
 
 In short, if you share a copy or a modified version:
 
