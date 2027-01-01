@@ -3,7 +3,6 @@ export const fi = {
     label: 'Valikko',
     tagline: 'Ilmainen avoimen lähdekoodin skeittipeli selaimessa.',
     language: 'Kieli',
-    author: 'Tekijä: JP Hakoluoto',
     license: 'Vapaa ohjelmisto, ei takuuta.',
     source: 'Lähdekoodi',
     moreGames: 'Lisää pelejäni',
