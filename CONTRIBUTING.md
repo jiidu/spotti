@@ -17,6 +17,7 @@ npm run server     # beside it, for online sessions
 npm test           # quick tests in Node
 npm run test:e2e   # the built game in a browser; first time: npx playwright install chromium
 npm run format     # Prettier
+npm run lint       # ESLint: unused and misspelt names and other mistakes
 ```
 
 ## Guidelines

@@ -36,7 +36,6 @@ const BEST_KEY = 'spotti.best';
 const ROOM_PARAMETER = 'spotti';
 const MAX_RECENT_CLIPS = 12;
 const MAX_IMPORT_BYTES = 5_000_000;
-const NO_KEYS = {};
 
 function loadLook() {
   try {
