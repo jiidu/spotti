@@ -19,14 +19,18 @@
     "test": "node --test tests/*.test.js",
     "test:e2e": "playwright test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "lint": "eslint ."
   },
   "dependencies": {
     "three": "^0.188.0",
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "vite": "^8.4.6"
   }

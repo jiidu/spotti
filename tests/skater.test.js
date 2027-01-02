@@ -69,7 +69,7 @@ test('riding straight into the rail is a bail', () => {
 });
 
 test('riding off the side falls into the void', () => {
-  const skater = skate((s) => ({ push: true, right: true }));
+  const skater = skate(() => ({ push: true, right: true }));
   assert.equal(skater.result.reason, 'void');
 });
 
