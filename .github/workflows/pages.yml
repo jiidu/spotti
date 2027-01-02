@@ -1,28 +1,20 @@
-# Tests, builds and publishes the game from main to https://jiidu.github.io/spotti/
+# Tests and builds the game, and publishes it from main to https://jiidu.github.io/spotti/
 
 name: Publish to GitHub Pages
 
 on:
   push:
     branches: [main]
+  # Runs the tests and the build, without publishing
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# A publication that has started is let to finish; of the waiting ones only the latest is run.
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -36,9 +28,25 @@ jobs:
       - run: npm run build -- --base=/spotti/
         env:
           SITE_URL: https://jiidu.github.io/spotti/
-      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # A publication that has started is let to finish; of the waiting ones only the latest is run.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
       - id: deployment
         uses: actions/deploy-pages@v5
