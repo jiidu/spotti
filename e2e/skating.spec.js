@@ -58,5 +58,5 @@ test('the menu tells the version and the author', async ({ page }) => {
 test('the menu links to the other games', async ({ page }) => {
   await page.goto('/');
   const link = page.getByRole('link', { name: 'More games by me' });
-  await expect(link).toHaveAttribute('href', 'https://jiidu.github.io/games/');
+  await expect(link).toHaveAttribute('href', 'https://jiidu.github.io/workshop/#games');
 });

@@ -5,12 +5,12 @@ import { en } from '../src/ui/languages/en.js';
 
 const SOURCE_URL = 'https://github.com/jiidu/spotti';
 // The same @id as on the author's own page, so search engines know it is the same person.
-const AUTHOR_URL = 'https://jiidu.github.io/games/';
+const AUTHOR_ID = 'https://jiidu.github.io/games/#author';
 const AUTHOR = {
   '@type': 'Person',
-  '@id': `${AUTHOR_URL}#author`,
+  '@id': AUTHOR_ID,
   name: 'JP Hakoluoto',
-  url: AUTHOR_URL,
+  url: 'https://jiidu.github.io/workshop/',
   sameAs: ['https://github.com/jiidu'],
 };
 const LICENSE_URL = 'https://www.gnu.org/licenses/gpl-3.0.html';
